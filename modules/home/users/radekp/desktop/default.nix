@@ -1,7 +1,6 @@
 {
   pkgs,
   config,
-  lib,
   osConfig,
   ...
 }: {
@@ -20,10 +19,13 @@
     ../../../apps/tmux
 
     # Enable catpuccin
-    ../../../colorschemes/catppuccin
+    #../../../colorschemes/catppuccin
 
     # Taerminal colors for fzf, bat, and tmux
     ../../../colorschemes/taerminal
+
+    # Sway accessories
+    ./sway.nix
   ];
 
   # Export XDG_CONFIG_HOME and the other XDG variables to the shell and to the
@@ -68,13 +70,14 @@
   # libadwaita (GTK4) apps ignore the theme name. Use the new HM default.
   gtk.gtk4.theme = null;
   # Blue Papirus folder icons. Other catppuccin apps keep the global accent.
-  catppuccin.gtk.icon.accent = "blue";
+
+  #catppuccin.gtk.icon.accent = "blue";
 
   # tmux, fzf, and bat use the taerminal colors (colorschemes/taerminal), not
   # catppuccin. They then follow the alacritty theme (programs.alacritty.theme).
-  catppuccin.fzf.enable = lib.mkForce false; # the catppuccin module sets it to true
-  catppuccin.bat.enable = lib.mkForce false; # the catppuccin module sets it to true
-  catppuccin.tmux.enable = false;
+  #catppuccin.fzf.enable = lib.mkForce false; # the catppuccin module sets it to true
+  #catppuccin.bat.enable = lib.mkForce false; # the catppuccin module sets it to true
+  #catppuccin.tmux.enable = false;
 
   programs.ssh = {
     enable = true;
@@ -116,11 +119,6 @@
   #Bash is needed for XDG vars - needs testing
   programs.bash = {
     enable = true;
-  };
-
-  programs.waybar = {
-    enable = false;
-    systemd.enable = true;
   };
 
   programs.bat = {

@@ -33,6 +33,8 @@
     #../../modules/system/apps/desktop/kde-plasma6
     # gnome test
     ../../modules/system/apps/desktop/gnome
+    # Sway test
+    ../../modules/system/apps/desktop/sway
     # Greeter for greetd. Import one.
     #../../modules/system/apps/desktop/sysc-greet
     #../../modules/system/apps/desktop/tuigreet
@@ -218,6 +220,7 @@
     LIBVA_DRIVER_NAME = "nvidia";
     GBM_BACKEND = "nvidia-drm";
     __GLX_VENDOR_LIBRARY_NAME = "nvidia";
+    WLR_NO_HARDWARE_CURSORS = "1"; # Prevents invisible cursor on NVIDIA
   };
 
   environment.sessionVariables = {

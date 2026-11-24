@@ -1,8 +1,4 @@
-{
-  pkgs,
-  config,
-  ...
-}: {
+{pkgs, ...}: {
   # Steam
   # Dota 2 parameters for Wayland, to force xwayland session to avoid crashes:
   # SDL_VIDEODRIVER=x11 %command% -vulkan
@@ -45,23 +41,13 @@
   ];
   #systemd.user.services.steam = {
   #  description = "Steam Background";
+  #  after = ["graphical-session.target"];
+  #  partOf = ["graphical-session.target"];
   #  serviceConfig = {
-  #    # Use the configured package, not pkgs.steam. The plain package
-  #    # ignores programs.steam settings, including extraEnv.
   #    ExecStart = "${config.programs.steam.package}/bin/steam -silent";
   #    Restart = "on-failure";
+  #    Environment = "DISPLAY=:0";
   #  };
   #  wantedBy = ["graphical-session.target"];
   #};
-  systemd.user.services.steam = {
-    description = "Steam Background";
-    after = ["graphical-session.target"];
-    partOf = ["graphical-session.target"];
-    serviceConfig = {
-      ExecStart = "${config.programs.steam.package}/bin/steam -silent";
-      Restart = "on-failure";
-      Environment = "DISPLAY=:0";
-    };
-    wantedBy = ["graphical-session.target"];
-  };
 }
