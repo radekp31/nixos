@@ -261,7 +261,7 @@
     waypipe
 
     # Media & Downloads
-    yt-dlp
+    #yt-dlp
     ffmpeg
     vlc
     mpv
