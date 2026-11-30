@@ -13,12 +13,7 @@
     # Set all settings here, not in the vicinae GUI. A GUI change replaces the
     # Home Manager link with a file, and the next activation then fails.
     settings = {
-      # catppuccin sets iconTheme to "Catppuccin <Flavor> <Accent>". No package
-      # installs a theme with that name, so vicinae shows no app icons. Use the
-      # GTK icon theme (catppuccin Papirus) instead.
-      #theme.light.iconTheme = lib.mkForce config.gtk.iconTheme.name;
-      #theme.dark.iconTheme = lib.mkForce config.gtk.iconTheme.name;
-      # The GUI choice. mkForce overrides the catppuccin theme for dark mode only.
+      # The GUI choice. mkForce keeps this theme if a module sets another one.
       theme.dark.name = lib.mkForce "vicinae-dark";
       keybinds = {
         "navigation.down" = "alt+TAB";

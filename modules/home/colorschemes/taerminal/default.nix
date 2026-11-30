@@ -1,6 +1,6 @@
 {...}: {
   # fzf, bat, and tmux use the 16 terminal colors (ANSI names), not catppuccin.
-  # They then follow the terminal theme: alacritty on the desktop and the
+  # They then follow the terminal theme: foot on the desktop and the
   # Windows Terminal palette on WSL.
   programs.fzf.defaultOptions = ["--color=16"];
 

@@ -3,25 +3,7 @@
   pkgs,
   ...
 }: {
-  # The tuigreet module needs this font: its patched matrix rain uses
-  # Cyrillic and Greek glyphs that ter-v22b has.
-  console = {
-    earlySetup = true;
-    font = "ter-v22b"; # Terminus bold, 22px; try ter-v24b or ter-v28b on a 4K screen
-    packages = [pkgs.terminus_font];
-    #colors = [
-    #  "1a1b26" "f7768e" "9ece6a" "e0af68"
-    #  "7aa2f7" "bb9af7" "7dcfff" "a9b1d6"
-    #  "414868" "f7768e" "9ece6a" "e0af68"
-    #  "7aa2f7" "bb9af7" "7dcfff" "c0caf5"
-    #];
-  };
-
   services.desktopManager.gnome.enable = true;
-
-  # GDM, not greetd: GNOME Shell builds its lock screen only when
-  # org.gnome.DisplayManager is on the system bus (LoginManager.canLock()).
-  services.displayManager.gdm.enable = true;
 
   # To disable installing GNOME's suite of applications
   # and only be left with GNOME shell.

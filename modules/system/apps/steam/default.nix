@@ -1,4 +1,8 @@
-{pkgs, ...}: {
+{
+  pkgs,
+  config,
+  ...
+}: {
   # Steam
   # Dota 2 parameters for Wayland, to force xwayland session to avoid crashes:
   # SDL_VIDEODRIVER=x11 %command% -vulkan
@@ -39,15 +43,18 @@
     bottles
     protonup-ng
   ];
-  #systemd.user.services.steam = {
-  #  description = "Steam Background";
-  #  after = ["graphical-session.target"];
-  #  partOf = ["graphical-session.target"];
-  #  serviceConfig = {
-  #    ExecStart = "${config.programs.steam.package}/bin/steam -silent";
-  #    Restart = "on-failure";
-  #    Environment = "DISPLAY=:0";
-  #  };
-  #  wantedBy = ["graphical-session.target"];
-  #};
+
+  # Start Steam in the background only in GNOME. The minimal sway session saves RAM.
+  systemd.user.services.steam = {
+    description = "Steam Background";
+    after = ["graphical-session.target"];
+    partOf = ["graphical-session.target"];
+    unitConfig.ConditionEnvironment = "XDG_CURRENT_DESKTOP=GNOME";
+    serviceConfig = {
+      ExecStart = "${config.programs.steam.package}/bin/steam -silent";
+      Restart = "on-failure";
+      Environment = "DISPLAY=:0";
+    };
+    wantedBy = ["graphical-session.target"];
+  };
 }

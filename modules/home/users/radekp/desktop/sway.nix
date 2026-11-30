@@ -9,9 +9,6 @@
       END {printf "%.2fG\n", (t-f-b-c-r)/1048576}' /proc/meminfo
   '';
 in {
-  imports = [
-    ../../../apps/foot
-  ];
   # Luakit is the light browser for the sway session (WebKitGTK).
   home.packages = [pkgs.luakit];
 
@@ -32,7 +29,6 @@ in {
     settings.main.font = "JetBrains Mono:size=12";
   };
 
-  # 2. Swaylock
   programs.swaylock = {
     enable = true;
     settings = {
@@ -45,7 +41,7 @@ in {
     };
   };
 
-  # 3. Waybar (Minimal single-bar setup)
+  # Waybar: minimal single bar
   programs.waybar = {
     enable = true;
     settings = {
@@ -80,21 +76,20 @@ in {
 
   wayland.windowManager.sway = {
     enable = true;
+    # Use the system sway wrapper from programs.sway. The Home Manager copy
+    # hid it in PATH and lost --unsupported-gpu.
+    package = null;
+    # Required with a null package: the config check needs the sway binary.
     checkConfig = false;
-    wrapperFeatures.gtk = true;
     config = rec {
       modifier = "Mod4"; # Super key
-      terminal = "footclient";
+      terminal = "foot";
       menu = "fuzzel";
 
       bars = [{command = "waybar";}];
 
       keybindings = pkgs.lib.mkOptionDefault {
-        "${modifier}+Return" = "exec ${pkgs.foot}/bin/foot";
-        "${modifier}+d" = "exec ${pkgs.fuzzel}/bin/fuzzel";
-        "${modifier}+Shift+q" = "kill";
-        "${modifier}+l" = "exec swaylock -f";
-        "${modifier}+Shift+e" = "exec swaynag -t warning -m 'Exit sway?' -B 'Yes' 'swaymsg exit'";
+        "${modifier}+Escape" = "exec swaylock -f";
       };
 
       gaps = {
