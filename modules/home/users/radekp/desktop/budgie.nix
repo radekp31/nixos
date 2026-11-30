@@ -8,10 +8,20 @@
   # HDMI-A-1. This script switches HDMI-A-1 off and on, so the LG DP-2 comes
   # first. The connector names and the positions are specific to this desktop.
   # Remove this file when Budgie gets real primary monitor support.
+  #
+  # WORKAROUND: Xwayland has no primary monitor. A game, for example a Proton
+  # game, then picks the first monitor at 0,0. This is the 1080p Samsung
+  # HDMI-A-1, so the game offers no 1440p mode. Set DP-2 as primary in Xwayland.
+  # Xwayland starts on demand and stops 10 seconds after the last X client
+  # exits. It loses the primary setting at each stop. The loop below sets the
+  # primary again when the Xwayland PID changes. The loop connects to Xwayland
+  # only when the PID changes. A connection at each poll would keep Xwayland
+  # alive and use RAM. Polling is suboptimal. Xwayland has no start event.
   xdg.configFile."budgie-desktop/labwc/autostart" = {
     executable = true;
     text = ''
       (sleep 1; ${pkgs.wlr-randr}/bin/wlr-randr --output HDMI-A-1 --off; sleep 1; ${pkgs.wlr-randr}/bin/wlr-randr --output HDMI-A-1 --on --mode 1920x1080@60 --pos 0,0 --output DP-2 --pos 1920,0) &
+      (last=; while sleep 3; do pid=$(${pkgs.procps}/bin/pgrep -x Xwayland) || continue; [ "$pid" = "$last" ] || { ${pkgs.xrandr}/bin/xrandr --output DP-2 --primary && last=$pid; }; done) &
     '';
   };
 
