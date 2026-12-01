@@ -3,10 +3,14 @@
   pkgs,
   ...
 }: {
-  # WORKAROUND: Budgie 10.10 puts the panels on GDK monitor 0, because GTK3 on
-  # Wayland has no primary monitor. The first output that labwc announces is
-  # HDMI-A-1. This script switches HDMI-A-1 off and on, so the LG DP-2 comes
-  # first. The connector names and the positions are specific to this desktop.
+  # WORKAROUND: GTK3 on Wayland has no primary monitor. Budgie 10.10 puts the
+  # panel, the notifications, and the popups on the monitor at position 0,0.
+  # Tested 2026-12-01: the order of the outputs does not matter. The old script
+  # switched HDMI-A-1 off and on to change the order. It failed, because the
+  # panel stayed on HDMI-A-1 at 0,0. The script now puts the LG DP-2 at 0,0 and
+  # the Samsung HDMI-A-1 at x=-1920. The left-right order of the screens does
+  # not change. The panel follows the change at run time, so no race exists.
+  # The connector names and the positions are specific to this desktop.
   # Remove this file when Budgie gets real primary monitor support.
   #
   # WORKAROUND: Xwayland has no primary monitor. A game, for example a Proton
@@ -20,7 +24,7 @@
   xdg.configFile."budgie-desktop/labwc/autostart" = {
     executable = true;
     text = ''
-      (sleep 1; ${pkgs.wlr-randr}/bin/wlr-randr --output HDMI-A-1 --off; sleep 1; ${pkgs.wlr-randr}/bin/wlr-randr --output HDMI-A-1 --on --mode 1920x1080@60 --pos 0,0 --output DP-2 --pos 1920,0) &
+      (sleep 1; ${pkgs.wlr-randr}/bin/wlr-randr --output DP-2 --pos 0,0 --output HDMI-A-1 --pos -1920,0) &
       (last=; while sleep 3; do pid=$(${pkgs.procps}/bin/pgrep -x Xwayland) || continue; [ "$pid" = "$last" ] || { ${pkgs.xrandr}/bin/xrandr --output DP-2 --primary && last=$pid; }; done) &
     '';
   };
