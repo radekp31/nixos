@@ -2,8 +2,8 @@
   description = "NixOS config.";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    nixpkgs_deprecated.url = "github:NixOS/nixpkgs/nixos-25.11";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    nixpkgs_deprecated.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs_unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     # Revision with azure-cli 2.85.0. Version 2.86.0 fails with delegated_user_tid. Change the rev to move the pin.
@@ -11,13 +11,8 @@
 
     flake-parts.url = "github:hercules-ci/flake-parts";
 
-    lix = {
-      url = "https://git.lix.systems/lix-project/lix/archive/feedf4a098afbbc1604434afcc7eada4d558ae39.tar.gz";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -27,12 +22,12 @@
     };
 
     nixvim = {
-      url = "github:nix-community/nixvim/nixos-26.05";
+      url = "github:nix-community/nixvim/nixos-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     catppuccin = {
-      url = "github:catppuccin/nix/release-26.05";
+      url = "github:catppuccin/nix/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

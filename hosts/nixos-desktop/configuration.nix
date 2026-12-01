@@ -258,6 +258,8 @@
 
   # Hardware-specific packages
   environment.systemPackages = with pkgs; [
+    ananicy-cpp
+    ananicy-rules-cachyos
     alejandra
     nvfancontrol
     nvme-cli
