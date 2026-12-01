@@ -17,7 +17,9 @@
     };
 
     nixos-wsl = {
-      url = "github:nix-community/NixOS-WSL/release-26.05";
+      # Temporary: release-26.05 sets the removed boot.bootspec.enable.
+      # Return to release-26.11 when upstream creates that branch.
+      url = "github:nix-community/NixOS-WSL/main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
