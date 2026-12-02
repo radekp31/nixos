@@ -16,7 +16,7 @@ in {
   # Every my.* constant is declared here, so every host has every option.
   imports = [./options.nix];
 
-  # Move tmpfs to RAM on nvme drives and compress it, uses dynamic allocation
+  # Put /tmp on tmpfs in RAM on nvme hosts. zram swap compresses the pages it swaps out.
   boot.tmp = lib.mkIf hasNvme {
     useTmpfs = true;
     tmpfsSize = "25%";
@@ -25,7 +25,7 @@ in {
   zramSwap = lib.mkIf hasNvme {
     enable = true;
     algorithm = "zstd";
-    memoryPercent = 15;
+    memoryPercent = 50;
   };
 
   documentation = {
@@ -44,7 +44,8 @@ in {
 
   # Networking
   #networking.networkmanager.enable = lib.mkDefault true;
-  networking.resolvconf.enable = false;
+  # WSL writes /etc/resolv.conf itself.
+  networking.resolvconf.enable = !config.my.isWSL;
   networking.firewall.enable = true;
 
   # Locale - use defaults that hosts can override
@@ -121,6 +122,22 @@ in {
   # line here, or /etc/issue prints it twice.
   services.getty.helpLine = "\n" + legalBanner;
 
+  # Autonice daemon
+  services.ananicy = {
+    enable = true;
+    package = pkgs.ananicy-cpp;
+    # Drop the CachyOS nix-daemon, nix and nix-store rules.
+    # nix.daemonCPUSchedPolicy and nix.daemonIOSchedClass below set their priority.
+    rulesProvider = pkgs.ananicy-rules-cachyos.overrideAttrs (old: {
+      postInstall =
+        (old.postInstall or "")
+        + ''
+          sed -i -E '/"name": "nix(-daemon|-store)?"/d' \
+            "$out/etc/ananicy.d/00-default/Development & Programming/nix.rules"
+        '';
+    });
+  };
+
   environment.etc."issue.net".text = legalBanner;
 
   # Nix settings
@@ -144,7 +161,6 @@ in {
       options = lib.mkDefault "--delete-older-than 7d";
     };
     settings = {
-      auto-optimise-store = true;
       experimental-features = ["nix-command" "flakes"];
       keep-outputs = false;
       keep-derivations = false;
@@ -161,14 +177,17 @@ in {
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
       ];
 
-      # Prioritize binary cache hits over local compilation whenever valid
+      # Build from source when a substituter fails
       fallback = true;
     };
+    daemonCPUSchedPolicy = "batch";
+    daemonIOSchedClass = "idle";
   };
 
   # Basic packages
   environment.systemPackages = with pkgs; [
     # Core essentials
+    sysstat
     lsof
     psmisc # killall, pstree, fuser
     bc
