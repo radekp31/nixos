@@ -64,6 +64,14 @@
       };
     };
 
+    isWSL = lib.mkOption {
+      type = lib.types.bool;
+      # Only a WSL host imports the nixos-wsl module, so only it has wsl.enable.
+      default = config.wsl.enable or false;
+      defaultText = lib.literalExpression "config.wsl.enable or false";
+      description = "True when this host runs in WSL. Derived from the nixos-wsl module.";
+    };
+
     theme.catppuccin = lib.mkOption {
       # 'latte', 'frappe' and 'mocha' do not work in foot.
       type = lib.types.enum ["latte" "frappe" "macchiato" "mocha"];
