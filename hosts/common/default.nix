@@ -161,7 +161,8 @@ in {
       options = lib.mkDefault "--delete-older-than 7d";
     };
     settings = {
-      experimental-features = ["nix-command" "flakes"];
+      auto-optimise-store = true;
+      experimental-features = ["nix-command" "flakes" "pipe-operators"];
       keep-outputs = false;
       keep-derivations = false;
       http-connections = 128;

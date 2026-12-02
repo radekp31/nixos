@@ -31,11 +31,17 @@
     #../../modules/system/hardware/printers/brother/DCPL2622DW
     ../../modules/system/hardware/usb
     #../../modules/system/apps/desktop/kde-plasma6
-    # gnome test
-    ../../modules/system/apps/desktop/gnome
-    # Greeter for greetd. Import one.
+    # GNOME session. Unused fallback. It cannot be on together with Budgie:
+    # both set NIX_GSETTINGS_OVERRIDES_DIR. GNOME needs GDM for its lock screen.
+    #../../modules/system/apps/desktop/gnome
+    # Minimal sway session for AI inference. Selectable in tuigreet.
+    ../../modules/system/apps/desktop/sway
+    # Budgie session (Wayland, labwc). The main desktop. Selectable in tuigreet.
+    ../../modules/system/apps/desktop/budgie
+    # Login manager: greetd with tuigreet. sysc-greet is the unused alternative. Import at most one.
+    # The tuigreet module also sets the console font ter-v22b.
     #../../modules/system/apps/desktop/sysc-greet
-    #../../modules/system/apps/desktop/tuigreet
+    ../../modules/system/apps/desktop/tuigreet
     ../../modules/system/apps/nix-ld
     ../../modules/system/apps/steam
     ../../modules/system/hardware/bluetooth
@@ -252,6 +258,8 @@
 
   # Hardware-specific packages
   environment.systemPackages = with pkgs; [
+    ananicy-cpp
+    ananicy-rules-cachyos
     alejandra
     nvfancontrol
     nvme-cli

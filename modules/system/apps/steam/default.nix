@@ -43,20 +43,13 @@
     bottles
     protonup-ng
   ];
-  #systemd.user.services.steam = {
-  #  description = "Steam Background";
-  #  serviceConfig = {
-  #    # Use the configured package, not pkgs.steam. The plain package
-  #    # ignores programs.steam settings, including extraEnv.
-  #    ExecStart = "${config.programs.steam.package}/bin/steam -silent";
-  #    Restart = "on-failure";
-  #  };
-  #  wantedBy = ["graphical-session.target"];
-  #};
+
+  # Start Steam in the background only in GNOME. The minimal sway session saves RAM.
   systemd.user.services.steam = {
     description = "Steam Background";
     after = ["graphical-session.target"];
     partOf = ["graphical-session.target"];
+    unitConfig.ConditionEnvironment = "XDG_CURRENT_DESKTOP=GNOME";
     serviceConfig = {
       ExecStart = "${config.programs.steam.package}/bin/steam -silent";
       Restart = "on-failure";

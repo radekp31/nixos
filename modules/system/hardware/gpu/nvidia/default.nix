@@ -47,6 +47,9 @@ in {
       "nvme_core.default_ps_max_latency_us=0"
       "pcie_aspm=off"
       "pcie_port_pm=off"
+      # Turn off the kernel allocation profiler. It saves about 85 MB of RAM.
+      # It also removes /proc/allocinfo. Remove this line to get it back.
+      "sysctl.vm.mem_profiling=never"
     ];
     supportedFilesystems = [
       "ntfs"
@@ -114,9 +117,8 @@ in {
     # supported GPUs is at:
     # https://github.com/NVIDIA/open-gpu-kernel-modules#compatible-gpus
     # Only available from driver 515.43.04+
-    # Currently alpha-quality/buggy, so false is currently the recommended setting.
-    #open = true;
-    open = false;
+    # The open kernel modules are in use (open = true).
+    open = true;
 
     # Enable DRM kernel mode setting
     forceFullCompositionPipeline = true;

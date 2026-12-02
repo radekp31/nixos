@@ -20,7 +20,7 @@
 ├── modules/                # All reusable building blocks
 │   ├── home/               # Home Manager profiles, apps (alacritty, foot, tmux, wezterm), colorschemes, user radekp/
 │   ├── system/             # System-level modules (reorganized by category)
-│   │   ├── base/           # Core system settings, Lix, locale, nix-ld
+│   │   ├── base/           # Core system settings, locale, nix-ld
 │   │   ├── desktop/        # KDE Plasma, GNOME, XFCE, tuigreet, sysc-greet
 │   │   ├── hardware/       # GPU (nvidia), bluetooth, printers (Brother), USB
 │   │   ├── services/       # K8s, webserver, cockpit

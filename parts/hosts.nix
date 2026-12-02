@@ -23,6 +23,9 @@
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
             home-manager.backupFileExtension = "backup";
+            # Budgie rewrites ~/.config/gtk-3.0/settings.ini at each login. Without this, a stale
+            # .backup file aborts the whole Home Manager activation at boot. Trade-off: a newer backup replaces the older one.
+            home-manager.overwriteBackup = true;
             home-manager.extraSpecialArgs = {inherit inputs;};
             home-manager.users.radekp.imports = [
               homeProfile

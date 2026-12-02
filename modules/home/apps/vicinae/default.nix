@@ -13,12 +13,7 @@
     # Set all settings here, not in the vicinae GUI. A GUI change replaces the
     # Home Manager link with a file, and the next activation then fails.
     settings = {
-      # catppuccin sets iconTheme to "Catppuccin <Flavor> <Accent>". No package
-      # installs a theme with that name, so vicinae shows no app icons. Use the
-      # GTK icon theme (catppuccin Papirus) instead.
-      theme.light.iconTheme = lib.mkForce config.gtk.iconTheme.name;
-      theme.dark.iconTheme = lib.mkForce config.gtk.iconTheme.name;
-      # The GUI choice. mkForce overrides the catppuccin theme for dark mode only.
+      # The GUI choice. mkForce keeps this theme if a module sets another one.
       theme.dark.name = lib.mkForce "vicinae-dark";
       keybinds = {
         "navigation.down" = "alt+TAB";
@@ -27,6 +22,10 @@
       providers.shortcuts.enabled = true;
     };
   };
+
+  # Start the vicinae server only in GNOME. Sway uses fuzzel, which has no
+  # daemon. The server, its Node runtime and its file indexer use about 250 MB.
+  systemd.user.services.vicinae.Unit.ConditionEnvironment = "XDG_CURRENT_DESKTOP=GNOME";
 
   # GNOME: Super+Tab opens vicinae, Alt+Tab opens the vicinae window list.
   # GNOME binds both keys to its app switcher by default. A shortcut that is in

@@ -1,7 +1,6 @@
 {
   pkgs,
   config,
-  lib,
   osConfig,
   ...
 }: {
@@ -10,20 +9,23 @@
     ../../../shells/zsh
 
     # Terminal emulator
-    ../../../apps/wezterm
-    ../../../apps/alacritty
+    ../../../apps/foot
 
     # Launcher (replaces KRunner)
     ../../../apps/vicinae
+    # TODO: try instantMENU (https://github.com/instantOS/instantMENU)
 
     # Tmux
     ../../../apps/tmux
 
-    # Enable catpuccin
-    ../../../colorschemes/catppuccin
-
     # Taerminal colors for fzf, bat, and tmux
     ../../../colorschemes/taerminal
+
+    # Sway accessories
+    ./sway.nix
+
+    # Budgie accessories
+    ./budgie.nix
   ];
 
   # Export XDG_CONFIG_HOME and the other XDG variables to the shell and to the
@@ -54,7 +56,6 @@
   };
 
   # Let Home Manager write the GTK settings and the GNOME icon-theme dconf key.
-  # catppuccin then applies its Papirus icon theme (catppuccin.gtk.icon).
   # Plasma also writes the GTK settings files. Check for a collision before
   # you enable the Plasma module again.
   gtk.enable = true;
@@ -67,14 +68,8 @@
   gtk.theme.name = "Adwaita";
   # libadwaita (GTK4) apps ignore the theme name. Use the new HM default.
   gtk.gtk4.theme = null;
-  # Blue Papirus folder icons. Other catppuccin apps keep the global accent.
-  catppuccin.gtk.icon.accent = "blue";
-
-  # tmux, fzf, and bat use the taerminal colors (colorschemes/taerminal), not
-  # catppuccin. They then follow the alacritty theme (programs.alacritty.theme).
-  catppuccin.fzf.enable = lib.mkForce false; # the catppuccin module sets it to true
-  catppuccin.bat.enable = lib.mkForce false; # the catppuccin module sets it to true
-  catppuccin.tmux.enable = false;
+  # tmux, fzf, and bat use the taerminal colors (colorschemes/taerminal).
+  # They follow the terminal theme.
 
   programs.ssh = {
     enable = true;
@@ -116,11 +111,6 @@
   #Bash is needed for XDG vars - needs testing
   programs.bash = {
     enable = true;
-  };
-
-  programs.waybar = {
-    enable = false;
-    systemd.enable = true;
   };
 
   programs.bat = {
@@ -261,7 +251,6 @@
     waypipe
 
     # Media & Downloads
-    #yt-dlp
     ffmpeg
     vlc
     mpv
