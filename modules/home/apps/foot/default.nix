@@ -24,18 +24,8 @@
     jetbrains-mono
   ];
 
-  systemd.user.services.foot-server = {
-    Unit = {
-      Description = "Foot Terminal Server";
-      After = ["graphical-session-pre.target"];
-      PartOf = ["graphical-session.target"];
-    };
-    Service = {
-      ExecStart = "${pkgs.foot}/bin/foot --server";
-      Restart = "always";
-    };
-    Install = {
-      WantedBy = ["graphical-session.target"];
-    };
-  };
+  # The foot server (foot.service) starts with graphical-session.target.
+  # Budgie does not start this target itself. The labwc autostart in
+  # desktop/budgie.nix starts it.
+  programs.foot.server.enable = true;
 }

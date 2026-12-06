@@ -26,6 +26,20 @@
     text = ''
       (sleep 1; ${pkgs.wlr-randr}/bin/wlr-randr --output DP-2 --pos 0,0 --output HDMI-A-1 --pos -1920,0) &
       (last=; while sleep 3; do pid=$(${pkgs.procps}/bin/pgrep -x Xwayland) || continue; [ "$pid" = "$last" ] || { ${pkgs.xrandr}/bin/xrandr --output DP-2 --primary && last=$pid; }; done) &
+      systemctl --user --no-block start labwc-session.target
+    '';
+  };
+
+  # budgie-session runs with --builtin, so it does not start
+  # graphical-session.target. User services that need the session (for
+  # example the foot server) then do not start. labwc ships
+  # labwc-session.target, which binds graphical-session.target. The autostart
+  # above starts it, and this file stops it when labwc exits. labwc imports
+  # WAYLAND_DISPLAY into systemd before it runs the autostart. See labwc(1).
+  xdg.configFile."budgie-desktop/labwc/shutdown" = {
+    executable = true;
+    text = ''
+      systemctl --user stop graphical-session.target
     '';
   };
 

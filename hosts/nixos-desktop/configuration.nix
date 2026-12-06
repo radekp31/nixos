@@ -237,15 +237,6 @@
   # ASUS motherboard control (hardware-specific)
   #services.asusd.enable = true;
 
-  #nixpkgs.config.allowUnfreePredicate = pkg:
-  #  builtins.elem (lib.getName pkg) [
-  #    "steam"
-  #    "steam-unwrapped"
-  #  ];
-
-  # Cockpit
-  #services.cockpit.enable = true;
-
   #Docker settings
   virtualisation.docker.enable = true;
   virtualisation.docker.liveRestore = false;
