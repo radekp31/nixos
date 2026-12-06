@@ -119,6 +119,7 @@ in {
     claude-code
     libseccomp
     cmake
+    nodejs-slim_latest
 
     # Juno tools
     terminator

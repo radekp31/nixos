@@ -258,6 +258,7 @@
     libxfs
     docker-compose
     docker
+    nodejs-slim_latest
   ];
 
   #networking.networkManager.enable = true;
