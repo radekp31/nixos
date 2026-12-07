@@ -47,14 +47,6 @@ in {
   '';
 
   home.packages = with pkgs; [
-    # QEMU packages. devbox.nix supplies qemu, gvproxy and virtiofsd.
-    quickemu
-
-    # Podman packages. hosts/common/profiles/wsl.nix supplies podman.
-    netavark
-    aardvark-dns
-    passt # provides pasta
-
     nixos-icons
     alejandra
     wl-clipboard
@@ -101,10 +93,6 @@ in {
     netcat
     ripgrep-all
     fd
-    microfetch
-    #docker_29
-    #docker-compose
-
     inetutils
 
     sops
@@ -119,6 +107,7 @@ in {
     claude-code
     libseccomp
     cmake
+    openspec
     nodejs-slim_latest
 
     # Juno tools
@@ -146,10 +135,6 @@ in {
     terraform
     ansible
     powershell
-
-    #Required for Github Copilot
-    nodejs_24
-    opencode
 
     firefox
     litemdview # lite text preview - for .md

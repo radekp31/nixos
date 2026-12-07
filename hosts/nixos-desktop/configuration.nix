@@ -38,9 +38,8 @@
     ../../modules/system/apps/desktop/sway
     # Budgie session (Wayland, labwc). The main desktop. Selectable in tuigreet.
     ../../modules/system/apps/desktop/budgie
-    # Login manager: greetd with tuigreet. sysc-greet is the unused alternative. Import at most one.
+    # Login manager: greetd with tuigreet.
     # The tuigreet module also sets the console font ter-v22b.
-    #../../modules/system/apps/desktop/sysc-greet
     ../../modules/system/apps/desktop/tuigreet
     ../../modules/system/apps/nix-ld
     ../../modules/system/apps/steam

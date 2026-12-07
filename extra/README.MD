@@ -13,7 +13,7 @@
 ├── scripts/                # Utility scripts (e.g., dead-code-scan.py from extra/)
 ├── hosts/                  # STRICTLY machine definitions (no shared code)
 │   ├── nixos-desktop/      # configuration.nix, hardware-configuration.nix, disk-config.nix, users.nix, variables.nix
-│   ├── nixos-wsl/          # configuration.nix, hardware-configuration.nix, devbox.nix, users.nix, variables.nix
+│   ├── nixos-wsl/          # configuration.nix, hardware-configuration.nix, users.nix, variables.nix
 │   ├── desktop-minimal/    # configuration.nix
 │   ├── hyperv/             # configuration.nix, users.nix
 │   └── server-generic/     # configuration.nix, hardware-configuration.nix, users.nix (consolidated from server/generic & deployments/)
@@ -21,7 +21,7 @@
 │   ├── home/               # Home Manager profiles, apps (alacritty, foot, tmux, wezterm), colorschemes, user radekp/
 │   ├── system/             # System-level modules (reorganized by category)
 │   │   ├── base/           # Core system settings, locale, nix-ld
-│   │   ├── desktop/        # KDE Plasma, GNOME, XFCE, tuigreet, sysc-greet
+│   │   ├── desktop/        # KDE Plasma, GNOME, XFCE, tuigreet
 │   │   ├── hardware/       # GPU (nvidia), bluetooth, printers (Brother), USB
 │   │   ├── services/       # K8s, webserver, cockpit
 │   │   ├── storage/        # Btrfs tools & disko templates (moved from disks/)
