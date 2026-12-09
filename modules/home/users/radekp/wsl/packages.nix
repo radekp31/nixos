@@ -7,6 +7,22 @@
   azcli = inputs.nixpkgs_azcli_pin.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   aztfexport = import ../../../../devShells/derivations/aztfexport.nix {inherit pkgs;};
 
+  # workaround: private repo, nix cannot fetch it. Add the tarball to the store first:
+  #   gh release download v<version> -R Dynatrace-Internal/junoctl -p 'junoctl_<version>_linux_amd64.tar.gz'
+  #   nix-store --add-fixed sha256 junoctl_<version>_linux_amd64.tar.gz
+  # Take sha256 from junoctl_<version>_checksums.txt in the release.
+  junoctl = pkgs.stdenvNoCC.mkDerivation rec {
+    pname = "junoctl";
+    version = "0.56.0";
+    src = pkgs.requireFile {
+      name = "junoctl_${version}_linux_amd64.tar.gz";
+      url = "https://github.com/Dynatrace-Internal/junoctl/releases/tag/v${version}";
+      sha256 = "9e62afb6e6d1dd6ce6b0793c76335ecd81c8ebcd2040b54893f425f3dd15021c";
+    };
+    sourceRoot = ".";
+    installPhase = "install -Dm755 junoctl $out/bin/junoctl";
+  };
+
   # Define python-tss-sdk from GitHub
   python-tss-sdk = pkgs.python313Packages.buildPythonPackage {
     pname = "python-tss-sdk";
@@ -112,6 +128,7 @@ in {
 
     # Juno tools
     terminator
+    junoctl
 
     # azure-cli comes from the pinned nixpkgs input nixpkgs_azcli_pin.
     azcli.azure-cli
