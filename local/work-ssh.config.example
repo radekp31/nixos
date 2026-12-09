@@ -1,0 +1,14 @@
+Host work-internal
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/github/<org>
+
+Host git.example.internal
+  HostName git.example.internal
+  User git
+  IdentityFile ~/.ssh/work_git
+
+Host work-rnd
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/github/<org2>

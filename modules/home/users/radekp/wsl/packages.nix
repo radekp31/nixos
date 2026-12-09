@@ -154,8 +154,7 @@ in {
     VENV="$HOME/.juno-ape-venv"
     if ! "$VENV/bin/terminator-ctl" --version >/dev/null 2>&1; then
       ${pkgs.python3}/bin/python3 -m venv "$VENV"
-      "$VENV/bin/pip" install --quiet terminator-ctl \
-        --extra-index-url "https://artifactory.lab.dynatrace.org/artifactory/api/pypi/ape-pypi-local/simple/"
+      PIP_CONFIG_FILE=/etc/nixos/local/pip.conf "$VENV/bin/pip" install --quiet terminator-ctl
     fi
     mkdir -p "$HOME/.local/bin"
     install -m755 ${pkgs.writeShellScript "terminator-ctl" ''

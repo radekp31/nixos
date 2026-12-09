@@ -29,12 +29,6 @@
         description = "The personal email address of the primary user.";
       };
 
-      workEmail = lib.mkOption {
-        type = lib.types.str;
-        default = "radek.polasek@dynatrace.com";
-        description = "The work email address of the primary user.";
-      };
-
       home = lib.mkOption {
         type = lib.types.str;
         default = "/home/${config.my.user.name}";

@@ -1,0 +1,12 @@
+[user]
+  email = you@example.com
+
+# Per-workspace rules. All workspaces use the same user section, so it is set above.
+# [includeIf "gitdir:~/Projects/work_workspaces/**"]
+# [includeIf "gitdir:/mnt/c/workspaces/work_github_workspaces/**"]
+
+[url "git@work-internal:<org>/"]
+  insteadOf = git@github.com:<org>/
+
+[url "git@work-rnd:<org2>/"]
+  insteadOf = https://github.com/<org2>/
