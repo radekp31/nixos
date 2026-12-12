@@ -21,6 +21,9 @@
   # The key bind, the idle timer, and the sleep hook use the same lock command.
   lockCmd = "${pkgs.swaylock}/bin/swaylock -f -C /etc/xdg/custom1/swaylock.conf";
 
+  # The Super key and the launcher button on waybar use the same command.
+  launcherCmd = "${pkgs.fuzzel}/bin/fuzzel --config=/etc/xdg/custom1/fuzzel.ini";
+
   # labwc window theme. labwc reads themes from share/themes. This copies only
   # labCombine-xbm from the labwc-themes repo. nixpkgs has no package for it.
   labCombineTheme = pkgs.runCommand "labcombine-xbm-theme" {} ''
@@ -130,7 +133,7 @@ in {
       <keyboard>
         <default />
         <keybind key="Super_L" onRelease="yes">
-          <action name="Execute" command="${pkgs.fuzzel}/bin/fuzzel --config=/etc/xdg/custom1/fuzzel.ini" />
+          <action name="Execute" command="${launcherCmd}" />
         </keybind>
         <keybind key="W-Return">
           <action name="Execute" command="footclient" />
@@ -215,7 +218,7 @@ in {
     output = "DP-2";
     # 48 px is the height of the Windows 11 taskbar at 100% scale.
     height = 48;
-    modules-left = ["wlr/taskbar"];
+    modules-left = ["custom/launcher" "wlr/taskbar"];
     modules-center = ["clock"];
     modules-right = ["tray" "pulseaudio" "network" "custom/ram" "custom/power"];
 
@@ -225,6 +228,13 @@ in {
       icon-size = 28;
     };
     tray.icon-size = 20;
+    # The NixOS logo from the Nerd Fonts (U+F313). It opens fuzzel. Nix strings
+    # have no \u escape, so fromJSON makes the character.
+    "custom/launcher" = {
+      format = builtins.fromJSON ''""'';
+      tooltip = false;
+      on-click = launcherCmd;
+    };
     "custom/power" = {
       format = "⏻";
       tooltip = false;
@@ -249,8 +259,8 @@ in {
     window#waybar { background: #111111; color: #eeeeee; }
     #taskbar button { padding: 0 8px; color: #888888; }
     #taskbar button.active { color: #ffffff; background: #333333; }
-    #clock, #pulseaudio, #network, #custom-ram, #tray, #custom-power { padding: 0 10px; }
-    #custom-power { font-size: 18px; }
+    #clock, #pulseaudio, #network, #custom-ram, #tray, #custom-power, #custom-launcher { padding: 0 10px; }
+    #custom-power, #custom-launcher { font-size: 18px; }
   '';
 
   # Fuzzel has no daemon. labwc starts it on demand, so the idle cost is 0 MB.
