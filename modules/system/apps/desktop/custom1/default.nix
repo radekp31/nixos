@@ -37,13 +37,24 @@
     }}/labCombine-xbm $out/share/themes/
   '';
 
+  # The Print key runs this script. labwc Execute does not use a shell, so the
+  # pipe needs a script. Escape in slurp exits non-zero, so nothing is copied.
+  screenshot = pkgs.writeShellScript "screenshot" ''
+    g=$(${pkgs.slurp}/bin/slurp) || exit 0
+    ${pkgs.grim}/bin/grim -g "$g" - | ${pkgs.wl-clipboard}/bin/wl-copy --type image/png
+  '';
+
+  # The volume keys call wpctl. It is a binary of the WirePlumber package.
+  wpctl = "${config.services.pipewire.wireplumber.package}/bin/wpctl";
+
   # The power button on waybar opens this menu. fuzzel has no daemon, so the
   # idle cost is 0 MB. The menu is also the confirmation step. Escape returns
   # an empty string, so nothing happens.
   powerMenu = pkgs.writeShellScript "power-menu" ''
-    case $(printf '%s\n' Lock Logout Reboot 'Power off' \
-      | ${pkgs.fuzzel}/bin/fuzzel --dmenu --config=/etc/xdg/custom1/fuzzel.ini --lines 4 --prompt 'Session: ') in
+    case $(printf '%s\n' Lock Suspend Logout Reboot 'Power off' \
+      | ${pkgs.fuzzel}/bin/fuzzel --dmenu --config=/etc/xdg/custom1/fuzzel.ini --lines 5 --prompt 'Session: ') in
       Lock) ${lockCmd} ;;
+      Suspend) systemctl suspend ;;
       Logout) ${pkgs.labwc}/bin/labwc --exit ;;
       Reboot) systemctl reboot ;;
       'Power off') systemctl poweroff ;;
@@ -142,13 +153,34 @@ in {
     pavucontrol
     wl-clipboard
     labCombineTheme
+    adwaita-icon-theme
+  ];
+
+  # The user dconf database names the icon theme and the cursor theme
+  # Qogir-Dark, and that theme is gone. A system default cannot override a
+  # user value, but a lock can. Trade-off: a GUI cannot change these two keys.
+  programs.dconf.profiles.user.databases = [
+    {
+      settings."org/gnome/desktop/interface" = {
+        icon-theme = "Adwaita";
+        cursor-theme = "Adwaita";
+      };
+      locks = [
+        "/org/gnome/desktop/interface/icon-theme"
+        "/org/gnome/desktop/interface/cursor-theme"
+      ];
+    }
   ];
 
   # labwc reads /etc/xdg/labwc when ~/.config/labwc does not exist.
   # This is the NVIDIA setting from the sway module: it prevents an invisible
   # cursor.
+  # labwc and the X11 apps read the cursor variables. GTK apps read the dconf
+  # key above.
   environment.etc."xdg/labwc/environment".text = ''
     WLR_NO_HARDWARE_CURSORS=1
+    XCURSOR_THEME=Adwaita
+    XCURSOR_SIZE=24
   '';
 
   # The default keybinds stay, because <default /> comes first. This covers
@@ -191,6 +223,20 @@ in {
         </keybind>
         <keybind key="W-S-Down">
           <action name="MoveToOutput" direction="down" wrap="no" />
+        </keybind>
+        <keybind key="Print">
+          <action name="Execute" command="${screenshot}" />
+        </keybind>
+        <!-- The default volume keys call pactl, which is not installed. These
+             keybinds replace them and call wpctl from WirePlumber. -->
+        <keybind key="XF86AudioRaiseVolume">
+          <action name="Execute" command="${wpctl} set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+" />
+        </keybind>
+        <keybind key="XF86AudioLowerVolume">
+          <action name="Execute" command="${wpctl} set-volume @DEFAULT_AUDIO_SINK@ 5%-" />
+        </keybind>
+        <keybind key="XF86AudioMute">
+          <action name="Execute" command="${wpctl} set-mute @DEFAULT_AUDIO_SINK@ toggle" />
         </keybind>
       </keyboard>
       <mouse>
@@ -248,6 +294,7 @@ in {
         resume '${pkgs.wlopm}/bin/wlopm --on "*"' \
         before-sleep '${lockCmd}' &
       ${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1 &
+      ${pkgs.blueman}/bin/blueman-applet &
     '';
   };
 
@@ -347,14 +394,29 @@ in {
     selection-radius=0
   '';
 
-  # The settings are the same as programs.swaylock.settings in sway.nix. A
-  # swaylock flag that is false has no line in this file.
+  # The colors come from the labCombine-xbm theme. They no longer match
+  # sway.nix.
   environment.etc."xdg/custom1/swaylock.conf".text = ''
-    color=000000
+    color=1d1f23
+    font=Noto Sans
     font-size=16
     indicator-radius=60
-    line-color=ffffff
     show-failed-attempts
+    line-uses-inside
+    inside-color=1d1f23
+    inside-clear-color=1d1f23
+    inside-ver-color=1d1f23
+    inside-wrong-color=1d1f23
+    ring-color=363840
+    ring-clear-color=363840
+    ring-ver-color=3f8ee8
+    ring-wrong-color=f0544c
+    key-hl-color=3f8ee8
+    bs-hl-color=f0544c
+    text-color=dddddd
+    text-clear-color=dddddd
+    text-ver-color=dddddd
+    text-wrong-color=dddddd
   '';
 
   # The colors match the dark bar of waybar.

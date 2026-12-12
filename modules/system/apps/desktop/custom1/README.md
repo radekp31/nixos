@@ -30,34 +30,37 @@ Close terminals and other apps first.
 
 ## Components
 
-| Part           | Program                   | Where                            | Idle cost |
-| -------------- | ------------------------- | -------------------------------- | --------- |
-| Login          | greetd + tuigreet         | `services.greetd`                | 0 MB      |
-| Console colors | kernel palette            | `console.colors`                 | 0 MB      |
-| Compositor     | labwc (nixpkgs)           | `/etc/xdg/labwc/rc.xml`          | ~26 MB    |
-| Window theme   | labCombine-xbm            | `share/themes`, pinned commit    | 0 MB      |
-| Panel          | waybar                    | `/etc/xdg/custom1/waybar.*`      | ~12 MB    |
-| Launcher       | fuzzel                    | `/etc/xdg/custom1/fuzzel.ini`    | 0 MB      |
-| Power menu     | fuzzel `--dmenu`          | `powerMenu` script               | 0 MB      |
-| Notifications  | mako                      | `/etc/xdg/custom1/mako.conf`     | ~1 MB     |
-| Lock and idle  | swaylock, swayidle, wlopm | `/etc/xdg/custom1/swaylock.conf` | ~1 MB     |
-| Background     | swaybg, one color         | autostart                        | ~1 MB     |
-| Polkit agent   | polkit_gnome              | autostart                        | ~6 MB     |
-| Network applet | nm-applet                 | systemd user service             | ~8 MB     |
+| Part             | Program                   | Where                                                         | Idle cost |
+| ---------------- | ------------------------- | ------------------------------------------------------------- | --------- |
+| Login            | greetd + tuigreet         | `services.greetd`                                             | 0 MB      |
+| Console colors   | kernel palette            | `console.colors`                                              | 0 MB      |
+| Compositor       | labwc (nixpkgs)           | `/etc/xdg/labwc/rc.xml`                                       | ~26 MB    |
+| Window theme     | labCombine-xbm            | `share/themes`, pinned commit                                 | 0 MB      |
+| Panel            | waybar                    | `/etc/xdg/custom1/waybar.*`                                   | ~12 MB    |
+| Launcher         | fuzzel                    | `/etc/xdg/custom1/fuzzel.ini`                                 | 0 MB      |
+| Power menu       | fuzzel `--dmenu`          | `powerMenu` script (Lock, Suspend, Logout, Reboot, Power off) | 0 MB      |
+| Notifications    | mako                      | `/etc/xdg/custom1/mako.conf`                                  | ~1 MB     |
+| Lock and idle    | swaylock, swayidle, wlopm | `/etc/xdg/custom1/swaylock.conf`                              | ~1 MB     |
+| Background       | swaybg, one color         | autostart                                                     | ~1 MB     |
+| Polkit agent     | polkit_gnome              | autostart                                                     | ~6 MB     |
+| Network applet   | nm-applet                 | systemd user service                                          | ~8 MB     |
+| Bluetooth applet | blueman-applet            | autostart                                                     | ~15 MB    |
 
 ### Keys and mouse
 
-| Input                    | Action                                                  |
-| ------------------------ | ------------------------------------------------------- |
-| Super (release)          | Open fuzzel                                             |
-| Super+Return             | Open foot (`footclient`)                                |
-| Super+Escape             | Lock the screen                                         |
-| Super+Shift+Arrow        | Move the window to the next monitor                     |
-| Super+A                  | Maximize or restore (labwc default)                     |
-| Super+Left/Right/Up/Down | Snap to a half of the screen (labwc default)            |
-| Alt+Tab                  | Next window (labwc default)                             |
-| Alt+F4                   | Close the window (labwc default)                        |
-| Left click on desktop    | Nothing. The right and middle click open the root menu. |
+| Input                    | Action                                                   |
+| ------------------------ | -------------------------------------------------------- |
+| Super (release)          | Open fuzzel                                              |
+| Super+Return             | Open foot (`footclient`)                                 |
+| Super+Escape             | Lock the screen                                          |
+| Super+Shift+Arrow        | Move the window to the next monitor                      |
+| Super+A                  | Maximize or restore (labwc default)                      |
+| Super+Left/Right/Up/Down | Snap to a half of the screen (labwc default)             |
+| Alt+Tab                  | Next window (labwc default)                              |
+| Alt+F4                   | Close the window (labwc default)                         |
+| Print                    | Select an area, copy the PNG to the clipboard            |
+| Volume keys              | Raise, lower, mute with `wpctl` (5% steps, 100% maximum) |
+| Left click on desktop    | Nothing. The right and middle click open the root menu.  |
 
 The rc.xml starts the `<keyboard>` and `<mouse>` sections with `<default />`,
 so all other labwc defaults stay.
@@ -79,6 +82,14 @@ so all other labwc defaults stay.
   Xwayland running all the time. This applies to all sessions.
 - **NetworkManager lives in the host config.** Only the Budgie module enabled
   it before. The network must not depend on the desktop module.
+- **Volume keys use wpctl, not pactl.** The labwc default keybinds call
+  `pactl`. The package for `pactl` brings a second sound server binary and
+  an autospawn risk. `wpctl` comes with WirePlumber, which is already
+  installed.
+- **The icon and cursor theme use a dconf lock.** The user dconf database
+  names `Qogir-Dark`, and that theme is gone. A system default cannot
+  override a user value, but a lock can. The trade-off: a GUI cannot change
+  these two keys.
 - **custom1 owns greetd.** The `tuigreet` module import is commented out. Both
   together conflict on the greetd command.
 
@@ -99,17 +110,7 @@ so all other labwc defaults stay.
 
 Sorted by priority. The cost is the idle RAM.
 
-### 1. Broken or missing basics
-
-| Item                | State now                                                  | Recommendation                                                                                                                                                                     | Cost   |
-| ------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Lock screen theme   | Works, but black with a plain white ring                   | Set the swaylock colors and font from the labCombine-xbm theme: background `1d1f23`, ring `363840`, key highlight `3f8ee8`, wrong password `f0544c`, text `dddddd`, font Noto Sans | 0 MB   |
-| Volume keys         | labwc calls `pactl`, which is not installed                | Add `pulseaudio` to custom1 for `pactl` only. Do not enable the PulseAudio server.                                                                                                 | 0 MB   |
-| Bluetooth tray icon | blueman is installed, but labwc does not run XDG autostart | Start `blueman-applet` from the autostart                                                                                                                                          | ~15 MB |
-| Screenshots         | `grim` and `slurp` went away with Budgie                   | Bind Print to `grim -g "$(slurp)"` and copy the image with `wl-copy`                                                                                                               | 0 MB   |
-| Suspend             | The power menu has no Suspend item                         | Add `systemctl suspend` to `powerMenu`                                                                                                                                             | 0 MB   |
-
-### 2. Things Budgie had
+### 1. Things Budgie had
 
 | Item                                 | Recommendation                                                                                                            | Cost  |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ----- |
@@ -120,12 +121,10 @@ Sorted by priority. The cost is the idle RAM.
 | Notification history, do-not-disturb | A waybar button that runs `makoctl`                                                                                       | 0 MB  |
 | Desktop icons, wallpaper image       | Not planned                                                                                                               | -     |
 
-### 3. Clean-up and polish
+### 2. Clean-up and polish
 
 | Item                     | Recommendation                                                                                                         |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Icon theme               | dconf still names `Qogir-Dark`, which is gone. Set Adwaita explicitly.                                                 |
-| Cursor theme             | Not set. Set Adwaita through `XCURSOR_THEME` and the labwc environment file.                                           |
 | Right-click desktop menu | It shows the labwc default menu. Write a short `menu.xml`, or remove the binding.                                      |
 | Super+Up and Super+Down  | Open decision. Windows-style Maximize and UnMaximize replace the half-screen snap.                                     |
 | Xwayland primary loop    | Finish the Proton game test (see Known workarounds).                                                                   |
@@ -133,7 +132,6 @@ Sorted by priority. The cost is the idle RAM.
 | Budgie user data         | Run `rm -r ~/.config/budgie-desktop`, `dconf reset -f /com/solus-project/` and `dconf reset -f /org/buddiesofbudgie/`. |
 | Measure idle RAM again   | After the next reboot. Update the table in Goal.                                                                       |
 
-Recommended next step: do the lock screen theme, the volume keys, the
-Bluetooth applet, the screenshots, Suspend, the icon theme and the cursor
-theme in one change. Together they cost about 15 MB, all for the Bluetooth
-applet.
+Recommended next step: reboot (or log out and in). Test the lock screen,
+the volume keys, the Bluetooth icon, the Print key, Suspend and the icons.
+Then measure the idle RAM.
