@@ -55,12 +55,30 @@ in {
     earlySetup = true;
     font = "ter-v22b"; # Terminus bold, 22px; try ter-v24b or ter-v28b on a 4K screen
     packages = [pkgs.terminus_font];
-    #colors = [
-    #  "1a1b26" "f7768e" "9ece6a" "e0af68"
-    #  "7aa2f7" "bb9af7" "7dcfff" "a9b1d6"
-    #  "414868" "f7768e" "9ece6a" "e0af68"
-    #  "7aa2f7" "bb9af7" "7dcfff" "c0caf5"
-    #];
+    # The 16 console colors, based on the labCombine-xbm theme. tuigreet can
+    # use only these 16 colors, so its theme below refers to them by name.
+    # The palette applies to all text consoles. The kernel reads it at boot,
+    # so a change needs a reboot.
+    # Slots: black red green yellow blue magenta cyan gray, then the light
+    # versions: darkgray lightred ... lightcyan white.
+    colors = [
+      "1d1f23" # black: theme background
+      "f0544c" # red: theme OSD highlight
+      "98c379" # green
+      "e5c07b" # yellow
+      "3f8ee8" # blue: theme accent
+      "c678dd" # magenta
+      "56b6c2" # cyan
+      "bbbbbb" # gray: theme inactive text
+      "4d5066" # darkgray: theme OSD inactive
+      "f47067" # lightred
+      "b5d99c" # lightgreen
+      "f0d08a" # lightyellow
+      "6aa8f0" # lightblue
+      "d499e8" # lightmagenta
+      "7fcfd8" # lightcyan
+      "dddddd" # white: theme text
+    ];
   };
 
   services.greetd = {
@@ -84,11 +102,18 @@ in {
     greeting = "radekp"
     align_greeting = "center"
 
+    # The color names refer to the console palette above.
     [theme]
-    border = "blue"
-    text = "cyan"
-    prompt = "green"
-    time = "blue"
+    text = "white"
+    time = "gray"
+    container = "black"
+    border = "darkgray"
+    title = "blue"
+    greet = "white"
+    prompt = "blue"
+    input = "white"
+    action = "gray"
+    button = "blue"
   '';
 
   # The nixpkgs module sets polkit, dconf, Xwayland, the portals, the swaylock
@@ -263,7 +288,8 @@ in {
     #custom-power, #custom-launcher { font-size: 18px; }
     /* The divider uses the window border color of the theme. The top and
        bottom margins make the line shorter than the bar. */
-    #custom-launcher { margin: 10px 12px 10px 0; border-right: 1px solid #363840; }
+    /* The Nerd Font logo is wider than its cell, so the right padding is larger. */
+    #custom-launcher { margin: 10px 12px 10px 0; padding-right: 18px; border-right: 1px solid #363840; }
   '';
 
   # Fuzzel has no daemon. labwc starts it on demand, so the idle cost is 0 MB.
