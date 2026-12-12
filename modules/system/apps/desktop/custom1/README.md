@@ -118,12 +118,14 @@ so all other labwc defaults stay.
 
 ## Known workarounds
 
-- **Monitor positions.** The autostart puts the LG DP-2 at 0,0 and the
-  Samsung HDMI-A-1 at x=-1920 with `wlr-randr`. The connector names are
-  specific to this machine.
-- **Xwayland primary monitor loop.** It is commented out for a test. Start a
-  Proton game. If the game offers 1440p, delete the loop. If it does not,
-  remove the `#` from the loop line.
+- **Monitor positions.** The autostart puts the Samsung HDMI-A-1 at 0,0 and
+  the LG DP-2 at 1920,0 with `wlr-randr`. This follows the physical order. Do
+  not use negative positions, because X11 rejects them. The connector names
+  are specific to this machine.
+- **Xwayland primary monitor loop.** The loop is on. It sets DP-2 as the
+  primary monitor in Xwayland, so Proton games offer 1440p. Without it, games
+  pick HDMI-A-1 (1080p). It runs after the `wlr-randr` line in one subshell.
+  Polling every 3 s is suboptimal, because Xwayland has no start event.
 - **Launcher logo width.** The Nerd Font logo is wider than its cell. The
   button has a larger right padding, so it does not touch the divider.
 - **Lock wrapper.** `gtklock -d` forks before the lock is active, so a
@@ -152,7 +154,6 @@ Sorted by priority. The cost is the idle RAM.
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | Right-click desktop menu | It shows the labwc default menu. Write a short `menu.xml`, or remove the binding.                                      |
 | Super+Up and Super+Down  | Open decision. Windows-style Maximize and UnMaximize replace the half-screen snap.                                     |
-| Xwayland primary loop    | Finish the Proton game test (see Known workarounds).                                                                   |
 | Clipboard history        | `cliphist` (~3 MB). Add it only if you want a history.                                                                 |
 | Budgie user data         | Run `rm -r ~/.config/budgie-desktop`, `dconf reset -f /com/solus-project/` and `dconf reset -f /org/buddiesofbudgie/`. |
 | Measure idle RAM again   | After the next reboot. Update the table in Goal.                                                                       |

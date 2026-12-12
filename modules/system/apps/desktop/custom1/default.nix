@@ -490,25 +490,22 @@ in {
     </labwc_config>
   '';
 
-  # WORKAROUND: GTK3 on Wayland has no primary monitor. A GTK3 panel or popup
-  # lands on the monitor at position 0,0. The Budgie panel needed this. Waybar is pinned
-  # to DP-2 (see waybar.json), so the panel does not need it. The popups of
-  # other GTK3 programs still follow the monitor at 0,0. The script puts the
-  # LG DP-2 at 0,0 and the Samsung HDMI-A-1 at x=-1920. The left-right order of
-  # the screens does not change. The connector names and the positions are
-  # specific to this desktop.
+  # WORKAROUND: The monitor positions follow the physical order. The Samsung
+  # HDMI-A-1 is on the left at 0,0. The LG DP-2 is on the right at 1920,0.
+  # X11 rejects negative positions. With HDMI-A-1 at x=-1920, xrandr --primary
+  # failed with BadValue, and the X screen did not cover HDMI-A-1. Waybar is
+  # pinned to DP-2 (see waybar.json), so it does not need position 0,0. The
+  # connector names and the positions are specific to this desktop.
   #
   # WORKAROUND: Xwayland has no primary monitor. A game, for example a Proton
-  # game, then picks the first monitor at 0,0. This is the 1080p Samsung
-  # HDMI-A-1, so the game offers no 1440p mode. Set DP-2 as primary in Xwayland.
-  # Xwayland starts on demand and stops 10 seconds after the last X client
-  # exits. It loses the primary setting at each stop. The loop below sets the
-  # primary again when the Xwayland PID changes. The loop connects to Xwayland
+  # game, then picks monitor 0. Without a primary, this is the 1080p Samsung
+  # HDMI-A-1, so the game offers no 1440p mode. The loop sets DP-2 as primary
+  # in Xwayland. Xwayland starts on demand and stops 10 seconds after the last
+  # X client exits. It loses the primary setting at each stop. The loop sets
+  # the primary again when the Xwayland PID changes. It connects to Xwayland
   # only when the PID changes. A connection at each poll would keep Xwayland
   # alive and use RAM. Polling is suboptimal. Xwayland has no start event.
-  # TEST: The loop is off. The wlr-randr line puts DP-2 at 0,0, and that is
-  # possibly enough. Start a Proton game. If it offers 1440p, delete the loop.
-  # If it does not, remove the "#" from the loop line.
+  # Tested on 2026-12-12: without the primary, games offered only 1080p.
   #
   # labwc-session.target binds graphical-session.target. User services that
   # need the session start from it, for example the foot server and nm-applet.
@@ -519,8 +516,16 @@ in {
   environment.etc."xdg/labwc/autostart" = {
     mode = "0755";
     text = ''
-      (sleep 1; ${pkgs.wlr-randr}/bin/wlr-randr --output DP-2 --pos 0,0 --output HDMI-A-1 --pos -1920,0) &
-      #(last=; while sleep 3; do pid=$(${pkgs.procps}/bin/pgrep -x Xwayland) || continue; [ "$pid" = "$last" ] || { ${pkgs.xrandr}/bin/xrandr --output DP-2 --primary && last=$pid; }; done) &
+      (
+        sleep 1
+        ${pkgs.wlr-randr}/bin/wlr-randr --output HDMI-A-1 --pos 0,0 --output DP-2 --pos 1920,0
+        last=
+        while sleep 3; do
+          pid=$(${pkgs.procps}/bin/pgrep -x Xwayland) || continue
+          [ "$pid" = "$last" ] && continue
+          ${pkgs.xrandr}/bin/xrandr --output DP-2 --primary && last=$pid
+        done
+      ) &
       systemctl --user --no-block start labwc-session.target
       ${pkgs.waybar}/bin/waybar -c /etc/xdg/custom1/waybar.json -s /etc/xdg/custom1/waybar.css &
       ${pkgs.mako}/bin/mako --config /etc/xdg/custom1/mako.conf &
