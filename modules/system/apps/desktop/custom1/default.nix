@@ -236,6 +236,31 @@
     fi
   '';
 
+  # The bell menu. The first line turns do-not-disturb on or off. The other
+  # lines show the current notifications, then the history. They are only
+  # for reading. mako keeps a short history (max-history, default 5).
+  notifyMenu = pkgs.writeShellScript "notify-menu" ''
+    mk=${pkgs.mako}/bin/makoctl
+    if $mk mode | ${pkgs.gnugrep}/bin/grep -qx do-not-disturb; then
+      dnd='Do not disturb: on (select to turn off)'
+    else
+      dnd='Do not disturb: off (select to turn on)'
+    fi
+    items=$({ $mk list -j; $mk history -j; } \
+      | ${pkgs.jq}/bin/jq -rs 'add | .[] | "\(.app_name // "?"): \(.summary | gsub("\n"; " "))"')
+    [ -n "$items" ] || items='No notifications'
+    n=$(printf '%s\n' "$items" | ${pkgs.coreutils}/bin/wc -l)
+    lines=$(( n + 1 > 10 ? 10 : n + 1 ))
+    choice=$(printf '%s\n%s\n' "$dnd" "$items" \
+      | ${pkgs.fuzzel}/bin/fuzzel --dmenu --config=/etc/xdg/custom1/fuzzel.ini --lines "$lines" --width 60 --prompt 'Notifications: ')
+    case $choice in
+      'Do not disturb'*)
+        $mk mode -t do-not-disturb
+        ${pkgs.procps}/bin/pkill -RTMIN+8 waybar
+        ;;
+    esac
+  '';
+
   # The desktop and the lock screen use the same image. It is the 1920x1080
   # original, upscaled to 2560x1440 for the LG DP-2. See the README.
   wallpaper = ../../../../../extra/wallpapers/23970563-nixos-wallpapers-2560x1440.png;
@@ -432,6 +457,13 @@ in {
           </mousebind>
         </context>
       </mouse>
+      <windowRules>
+        <!-- The calendar opens at the mouse pointer, so it sits above the clock.
+             It does not show in the taskbar and has no title bar. -->
+        <windowRule identifier="gsimplecal" skipTaskbar="yes" serverDecoration="no">
+          <action name="AutoPlace" policy="cursor" />
+        </windowRule>
+      </windowRules>
     </labwc_config>
   '';
 
@@ -521,37 +553,24 @@ in {
     };
     # waybar starts the click command and does not wait for it. With
     # exec-on-event, the state script can run first and show the old state.
-    # The click command sends signal 8 after the toggle. The signal runs the
-    # state script. The Nix wrapper names the process .waybar-wrapped, so the
-    # pattern must not use -x.
+    # The click command no longer toggles. It opens a menu. The menu sends
+    # signal 8 after a toggle. The signal runs the state script. The Nix
+    # wrapper names the process .waybar-wrapped, so the pattern must not use
+    # -x.
     "custom/notification" = {
       exec = "${notifyState}";
       exec-on-event = false;
       signal = 8;
       tooltip = false;
-      on-click = "${pkgs.mako}/bin/makoctl mode -t do-not-disturb; ${pkgs.procps}/bin/pkill -RTMIN+8 waybar";
+      on-click = "${notifyMenu}";
       on-click-right = "${pkgs.mako}/bin/makoctl restore";
     };
     clock = {
       format = "{:%Y-%m-%d %H:%M}";
-      # <tt> gives the calendar a monospace font, so the columns line up.
-      tooltip-format = "<tt>{calendar}</tt>";
-      calendar = {
-        mode = "month";
-        weeks-pos = "left";
-        on-scroll = 1;
-        format = {
-          today = "<span color='#3f8ee8'><b>{}</b></span>";
-          weeks = "<span color='#888888'>{}</span>";
-          weekdays = "<span color='#bbbbbb'>{}</span>";
-          months = "<b>{}</b>";
-        };
-      };
-      # Scroll on the clock to show the next or previous month.
-      actions = {
-        on-scroll-up = "shift_up";
-        on-scroll-down = "shift_down";
-      };
+      # A click opens gsimplecal. A second click closes it. It has no daemon,
+      # so the idle cost is 0 MB.
+      tooltip = false;
+      on-click = "${pkgs.gsimplecal}/bin/gsimplecal";
     };
     pulseaudio.on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
     network = {

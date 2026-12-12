@@ -30,43 +30,43 @@ Close terminals and other apps first.
 
 ## Components
 
-| Part                | Program                                           | Where                                                         | Idle cost            |
-| ------------------- | ------------------------------------------------- | ------------------------------------------------------------- | -------------------- |
-| Login               | greetd + tuigreet                                 | `services.greetd`                                             | 0 MB                 |
-| Console colors      | kernel palette                                    | `console.colors`                                              | 0 MB                 |
-| Compositor          | labwc (nixpkgs)                                   | `/etc/xdg/labwc/rc.xml`                                       | ~26 MB               |
-| Window theme        | labCombine-xbm                                    | `share/themes`, pinned commit                                 | 0 MB                 |
-| Panel               | waybar                                            | `/etc/xdg/custom1/waybar.*`                                   | ~12 MB               |
-| Launcher            | fuzzel                                            | `/etc/xdg/custom1/fuzzel.ini`                                 | 0 MB                 |
-| Power menu          | fuzzel `--dmenu`                                  | `powerMenu` script (Lock, Suspend, Logout, Reboot, Power off) | 0 MB                 |
-| Notifications       | mako                                              | `/etc/xdg/custom1/mako.conf`                                  | ~1 MB                |
-| Lock and idle       | gtklock + powerbar module, swayidle, wlopm        | `/etc/xdg/gtklock/config.ini`                                 | 0 MB                 |
-| Background          | swaybg, NixOS wallpaper (same as the lock screen) | autostart                                                     | ~20-25 MB (estimate) |
-| Polkit agent        | polkit_gnome                                      | autostart                                                     | ~6 MB                |
-| Network applet      | nm-applet                                         | systemd user service                                          | ~8 MB                |
-| Bluetooth applet    | blueman-applet                                    | autostart                                                     | ~15 MB               |
-| Calendar            | waybar clock tooltip                              | `waybar.json`                                                 | 0 MB                 |
-| Notification button | waybar `custom/notification`, `makoctl`           | `waybar.json`, `mako.conf`                                    | 0 MB                 |
-| Monitor GUI         | wdisplays, started by hand                        | `systemPackages`                                              | 0 MB                 |
+| Part                | Program                                              | Where                                                         | Idle cost            |
+| ------------------- | ---------------------------------------------------- | ------------------------------------------------------------- | -------------------- |
+| Login               | greetd + tuigreet                                    | `services.greetd`                                             | 0 MB                 |
+| Console colors      | kernel palette                                       | `console.colors`                                              | 0 MB                 |
+| Compositor          | labwc (nixpkgs)                                      | `/etc/xdg/labwc/rc.xml`                                       | ~26 MB               |
+| Window theme        | labCombine-xbm                                       | `share/themes`, pinned commit                                 | 0 MB                 |
+| Panel               | waybar                                               | `/etc/xdg/custom1/waybar.*`                                   | ~12 MB               |
+| Launcher            | fuzzel                                               | `/etc/xdg/custom1/fuzzel.ini`                                 | 0 MB                 |
+| Power menu          | fuzzel `--dmenu`                                     | `powerMenu` script (Lock, Suspend, Logout, Reboot, Power off) | 0 MB                 |
+| Notifications       | mako                                                 | `/etc/xdg/custom1/mako.conf`                                  | ~1 MB                |
+| Lock and idle       | gtklock + powerbar module, swayidle, wlopm           | `/etc/xdg/gtklock/config.ini`                                 | 0 MB                 |
+| Background          | swaybg, NixOS wallpaper (same as the lock screen)    | autostart                                                     | ~20-25 MB (estimate) |
+| Polkit agent        | polkit_gnome                                         | autostart                                                     | ~6 MB                |
+| Network applet      | nm-applet                                            | systemd user service                                          | ~8 MB                |
+| Bluetooth applet    | blueman-applet                                       | autostart                                                     | ~15 MB               |
+| Calendar            | gsimplecal, opened by a click on the clock           | `waybar.json`, `rc.xml` window rule                           | 0 MB                 |
+| Notification button | waybar `custom/notification`, fuzzel menu, `makoctl` | `waybar.json`, `notifyMenu` script, `mako.conf`               | 0 MB                 |
+| Monitor GUI         | wdisplays, started by hand                           | `systemPackages`                                              | 0 MB                 |
 
 ### Keys and mouse
 
-| Input                    | Action                                                   |
-| ------------------------ | -------------------------------------------------------- |
-| Super (release)          | Open fuzzel                                              |
-| Super+Return             | Open foot (`footclient`)                                 |
-| Super+Escape             | Lock the screen                                          |
-| Super+Shift+Arrow        | Move the window to the next monitor                      |
-| Super+A                  | Maximize or restore (labwc default)                      |
-| Super+Left/Right/Up/Down | Snap to a half of the screen (labwc default)             |
-| Alt+Tab                  | Next window (labwc default)                              |
-| Alt+F4                   | Close the window (labwc default)                         |
-| Print                    | Select an area, copy the PNG to the clipboard            |
-| Volume keys              | Raise, lower, mute with `wpctl` (5% steps, 100% maximum) |
-| Left click on desktop    | Nothing. The right and middle click open the root menu.  |
-| Left click on the bell   | Do-not-disturb on or off                                 |
-| Right click on the bell  | Show the last notification again                         |
-| Scroll on the clock      | Next or previous month in the calendar                   |
+| Input                    | Action                                                                 |
+| ------------------------ | ---------------------------------------------------------------------- |
+| Super (release)          | Open fuzzel                                                            |
+| Super+Return             | Open foot (`footclient`)                                               |
+| Super+Escape             | Lock the screen                                                        |
+| Super+Shift+Arrow        | Move the window to the next monitor                                    |
+| Super+A                  | Maximize or restore (labwc default)                                    |
+| Super+Left/Right/Up/Down | Snap to a half of the screen (labwc default)                           |
+| Alt+Tab                  | Next window (labwc default)                                            |
+| Alt+F4                   | Close the window (labwc default)                                       |
+| Print                    | Select an area, copy the PNG to the clipboard                          |
+| Volume keys              | Raise, lower, mute with `wpctl` (5% steps, 100% maximum)               |
+| Left click on desktop    | Nothing. The right and middle click open the root menu.                |
+| Left click on the bell   | Open the notification menu (do-not-disturb and the last notifications) |
+| Right click on the bell  | Show the last notification again                                       |
+| Left click on the clock  | Open or close the calendar                                             |
 
 The rc.xml starts the `<keyboard>` and `<mouse>` sections with `<default />`,
 so all other labwc defaults stay.
