@@ -34,13 +34,14 @@
     # GNOME session. Unused fallback. It cannot be on together with Budgie:
     # both set NIX_GSETTINGS_OVERRIDES_DIR. GNOME needs GDM for its lock screen.
     #../../modules/system/apps/desktop/gnome
-    # Minimal sway session for AI inference. Selectable in tuigreet.
-    ../../modules/system/apps/desktop/sway
+    # labwc desktop in one module. It also sets greetd with tuigreet and the
+    # console font ter-v22b. Selectable in tuigreet.
+    ../../modules/system/apps/desktop/custom1
     # Budgie session (Wayland, labwc). The main desktop. Selectable in tuigreet.
     ../../modules/system/apps/desktop/budgie
-    # Login manager: greetd with tuigreet.
-    # The tuigreet module also sets the console font ter-v22b.
-    ../../modules/system/apps/desktop/tuigreet
+    # The custom1 module now owns greetd. Both modules together conflict on the
+    # greetd command.
+    #../../modules/system/apps/desktop/tuigreet
     ../../modules/system/apps/nix-ld
     ../../modules/system/apps/steam
     ../../modules/system/hardware/bluetooth

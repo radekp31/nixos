@@ -1,0 +1,241 @@
+# custom1: a full stacking desktop on labwc. One import gives the login
+# screen, the session, the panel, the launcher, the lock screen, and the
+# notifications. This module is self-contained. It replaces Budgie later.
+# It does not use Home Manager, so it never collides with the files that
+# sway.nix writes to ~/.config. All config files live in /etc/xdg.
+{
+  config,
+  pkgs,
+  ...
+}: let
+  # Waybar "memory" computes used = MemTotal - MemAvailable. MemAvailable
+  # subtracts about 0.4 GB of kernel reserve that nothing uses, so the number
+  # reads too high. This script uses the htop formula instead.
+  ramScript = pkgs.writeShellScript "waybar-ram" ''
+    ${pkgs.gawk}/bin/awk '
+      /^MemTotal:/ {t=$2} /^MemFree:/ {f=$2} /^Buffers:/ {b=$2}
+      /^Cached:/ {c=$2} /^SReclaimable:/ {r=$2}
+      END {printf "%.2fG\n", (t-f-b-c-r)/1048576}' /proc/meminfo
+  '';
+
+  # The key bind, the idle timer, and the sleep hook use the same lock command.
+  lockCmd = "${pkgs.swaylock}/bin/swaylock -f -C /etc/xdg/custom1/swaylock.conf";
+in {
+  # The ter-v22b font makes the greeter text large and readable on the 1440p
+  # screen. This module sets the font. No other module sets it.
+  console = {
+    earlySetup = true;
+    font = "ter-v22b"; # Terminus bold, 22px; try ter-v24b or ter-v28b on a 4K screen
+    packages = [pkgs.terminus_font];
+    #colors = [
+    #  "1a1b26" "f7768e" "9ece6a" "e0af68"
+    #  "7aa2f7" "bb9af7" "7dcfff" "a9b1d6"
+    #  "414868" "f7768e" "9ece6a" "e0af68"
+    #  "7aa2f7" "bb9af7" "7dcfff" "c0caf5"
+    #];
+  };
+
+  services.greetd = {
+    enable = true;
+    # Keeps boot and kernel messages from drawing over tuigreet.
+    useTextGreeter = true;
+    settings.default_session.command = builtins.concatStringsSep " " [
+      "${pkgs.tuigreet}/bin/tuigreet"
+      "--remember"
+      "--remember-session"
+      "--sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
+      # greetd connects the session output to tty1. systemd-cat sends it to
+      # the journal.
+      "--session-wrapper '${config.systemd.package}/bin/systemd-cat -t gnome-session'"
+    ];
+  };
+
+  environment.etc."tuigreet/config.toml".text = ''
+    [display]
+    show_time = true
+    greeting = "radekp"
+    align_greeting = "center"
+
+    [theme]
+    border = "blue"
+    text = "cyan"
+    prompt = "green"
+    time = "blue"
+  '';
+
+  # The nixpkgs module sets polkit, dconf, Xwayland, the portals, the swaylock
+  # PAM service, and the labwc session file. Xwayland stays on for Steam.
+  programs.labwc.enable = true;
+
+  # Makes labwc-session.target visible to systemd when Budgie is gone.
+  systemd.packages = [pkgs.labwc];
+
+  # The network applet runs as a systemd user service in graphical-session.target.
+  # It shows in the tray of waybar. The Budgie module also sets this option to
+  # true. Both values are equal, so the modules do not conflict.
+  programs.nm-applet.enable = true;
+
+  # Only the programs that you call by name in a terminal. The session
+  # programs use store paths.
+  environment.systemPackages = with pkgs; [
+    pavucontrol
+    wl-clipboard
+  ];
+
+  # labwc reads /etc/xdg/labwc when ~/.config/labwc does not exist.
+  # This is the NVIDIA setting from the sway module: it prevents an invisible
+  # cursor.
+  environment.etc."xdg/labwc/environment".text = ''
+    WLR_NO_HARDWARE_CURSORS=1
+  '';
+
+  # The default keybinds stay, because <default /> comes first. This covers
+  # Alt+Tab and the window snapping. A keybind below with the same key
+  # replaces the default one.
+  # labwc rejects the key name "Super". Super_L is a valid key name. The
+  # launcher starts when you release the key, so Super+Tab and the other
+  # Super combinations still work.
+  environment.etc."xdg/labwc/rc.xml".text = ''
+    <?xml version="1.0"?>
+    <labwc_config>
+      <keyboard>
+        <default />
+        <keybind key="Super_L" onRelease="yes">
+          <action name="Execute" command="${pkgs.fuzzel}/bin/fuzzel --config=/etc/xdg/custom1/fuzzel.ini" />
+        </keybind>
+        <keybind key="W-Return">
+          <action name="Execute" command="footclient" />
+        </keybind>
+        <keybind key="W-Escape">
+          <action name="Execute" command="${lockCmd}" />
+        </keybind>
+        <keybind key="W-S-Left">
+          <action name="MoveToOutput" direction="left" wrap="no" />
+        </keybind>
+        <keybind key="W-S-Right">
+          <action name="MoveToOutput" direction="right" wrap="no" />
+        </keybind>
+        <keybind key="W-S-Up">
+          <action name="MoveToOutput" direction="up" wrap="no" />
+        </keybind>
+        <keybind key="W-S-Down">
+          <action name="MoveToOutput" direction="down" wrap="no" />
+        </keybind>
+      </keyboard>
+    </labwc_config>
+  '';
+
+  # WORKAROUND: GTK3 on Wayland has no primary monitor. A GTK3 panel or popup
+  # lands on the monitor at position 0,0. Budgie needed this. Waybar is pinned
+  # to DP-2 (see waybar.json), so the panel does not need it. The popups of
+  # other GTK3 programs still follow the monitor at 0,0. The script puts the
+  # LG DP-2 at 0,0 and the Samsung HDMI-A-1 at x=-1920. The left-right order of
+  # the screens does not change. The connector names and the positions are
+  # specific to this desktop.
+  #
+  # WORKAROUND: Xwayland has no primary monitor. A game, for example a Proton
+  # game, then picks the first monitor at 0,0. This is the 1080p Samsung
+  # HDMI-A-1, so the game offers no 1440p mode. Set DP-2 as primary in Xwayland.
+  # Xwayland starts on demand and stops 10 seconds after the last X client
+  # exits. It loses the primary setting at each stop. The loop below sets the
+  # primary again when the Xwayland PID changes. The loop connects to Xwayland
+  # only when the PID changes. A connection at each poll would keep Xwayland
+  # alive and use RAM. Polling is suboptimal. Xwayland has no start event.
+  #
+  # labwc-session.target binds graphical-session.target. User services that
+  # need the session start from it, for example the foot server and nm-applet.
+  # labwc imports WAYLAND_DISPLAY into systemd before it runs this file.
+  # See labwc(1).
+  #
+  # labwc has no DPMS command. wlopm switches the outputs off and on.
+  environment.etc."xdg/labwc/autostart" = {
+    mode = "0755";
+    text = ''
+      (sleep 1; ${pkgs.wlr-randr}/bin/wlr-randr --output DP-2 --pos 0,0 --output HDMI-A-1 --pos -1920,0) &
+      (last=; while sleep 3; do pid=$(${pkgs.procps}/bin/pgrep -x Xwayland) || continue; [ "$pid" = "$last" ] || { ${pkgs.xrandr}/bin/xrandr --output DP-2 --primary && last=$pid; }; done) &
+      systemctl --user --no-block start labwc-session.target
+      ${pkgs.waybar}/bin/waybar -c /etc/xdg/custom1/waybar.json -s /etc/xdg/custom1/waybar.css &
+      ${pkgs.mako}/bin/mako --config /etc/xdg/custom1/mako.conf &
+      ${pkgs.swaybg}/bin/swaybg -c '#1a1b26' &
+      ${pkgs.swayidle}/bin/swayidle -w \
+        timeout 600 '${lockCmd}' \
+        timeout 900 '${pkgs.wlopm}/bin/wlopm --off "*"' \
+        resume '${pkgs.wlopm}/bin/wlopm --on "*"' \
+        before-sleep '${lockCmd}' &
+      ${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1 &
+    '';
+  };
+
+  # The autostart file starts labwc-session.target. This file stops it when
+  # labwc exits.
+  environment.etc."xdg/labwc/shutdown" = {
+    mode = "0755";
+    text = ''
+      systemctl --user stop graphical-session.target
+    '';
+  };
+
+  # Waybar: one bar on the main monitor. It lists the windows, shows the clock
+  # in the center, and shows the tray and the status on the right.
+  environment.etc."xdg/custom1/waybar.json".text = builtins.toJSON {
+    layer = "top";
+    position = "bottom";
+    output = "DP-2";
+    height = 28;
+    modules-left = ["wlr/taskbar"];
+    modules-center = ["clock"];
+    modules-right = ["tray" "pulseaudio" "network" "custom/ram"];
+
+    "wlr/taskbar" = {
+      on-click = "activate";
+      on-click-middle = "close";
+      icon-size = 18;
+    };
+    clock.format = "{:%Y-%m-%d %H:%M}";
+    pulseaudio.on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
+    network = {
+      format-wifi = "WIFI: {essid}";
+      format-disconnected = "OFFLINE";
+    };
+    "custom/ram" = {
+      exec = "${ramScript}";
+      interval = 2;
+      format = "RAM: {}";
+      tooltip = false;
+    };
+  };
+
+  environment.etc."xdg/custom1/waybar.css".text = ''
+    * { font-family: monospace; font-size: 12px; border: none; border-radius: 0; }
+    window#waybar { background: #111111; color: #eeeeee; }
+    #taskbar button { padding: 0 6px; color: #888888; }
+    #taskbar button.active { color: #ffffff; background: #333333; }
+    #clock, #pulseaudio, #network, #custom-ram, #tray { padding: 0 8px; }
+  '';
+
+  # Fuzzel has no daemon. labwc starts it on demand, so the idle cost is 0 MB.
+  environment.etc."xdg/custom1/fuzzel.ini".text = ''
+    [main]
+    font=JetBrains Mono:size=12
+  '';
+
+  # The settings are the same as programs.swaylock.settings in sway.nix. A
+  # swaylock flag that is false has no line in this file.
+  environment.etc."xdg/custom1/swaylock.conf".text = ''
+    color=000000
+    font-size=16
+    indicator-radius=60
+    line-color=ffffff
+    show-failed-attempts
+  '';
+
+  # The colors match the dark bar of waybar.
+  environment.etc."xdg/custom1/mako.conf".text = ''
+    font=monospace 11
+    anchor=bottom-right
+    default-timeout=5000
+    background-color=#111111
+    text-color=#eeeeee
+    border-color=#333333
+  '';
+}
