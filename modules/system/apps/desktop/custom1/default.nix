@@ -20,6 +20,19 @@
 
   # The key bind, the idle timer, and the sleep hook use the same lock command.
   lockCmd = "${pkgs.swaylock}/bin/swaylock -f -C /etc/xdg/custom1/swaylock.conf";
+
+  # The power button on waybar opens this menu. fuzzel has no daemon, so the
+  # idle cost is 0 MB. The menu is also the confirmation step. Escape returns
+  # an empty string, so nothing happens.
+  powerMenu = pkgs.writeShellScript "power-menu" ''
+    case $(printf '%s\n' Lock Logout Reboot 'Power off' \
+      | ${pkgs.fuzzel}/bin/fuzzel --dmenu --config=/etc/xdg/custom1/fuzzel.ini --lines 4 --prompt 'Session: ') in
+      Lock) ${lockCmd} ;;
+      Logout) ${pkgs.labwc}/bin/labwc --exit ;;
+      Reboot) systemctl reboot ;;
+      'Power off') systemctl poweroff ;;
+    esac
+  '';
 in {
   # The ter-v22b font makes the greeter text large and readable on the 1440p
   # screen. This module sets the font. No other module sets it.
@@ -184,15 +197,22 @@ in {
     layer = "top";
     position = "bottom";
     output = "DP-2";
-    height = 28;
+    # 48 px is the height of the Windows 11 taskbar at 100% scale.
+    height = 48;
     modules-left = ["wlr/taskbar"];
     modules-center = ["clock"];
-    modules-right = ["tray" "pulseaudio" "network" "custom/ram"];
+    modules-right = ["tray" "pulseaudio" "network" "custom/ram" "custom/power"];
 
     "wlr/taskbar" = {
       on-click = "activate";
       on-click-middle = "close";
-      icon-size = 18;
+      icon-size = 28;
+    };
+    tray.icon-size = 20;
+    "custom/power" = {
+      format = "⏻";
+      tooltip = false;
+      on-click = "${powerMenu}";
     };
     clock.format = "{:%Y-%m-%d %H:%M}";
     pulseaudio.on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
@@ -209,11 +229,12 @@ in {
   };
 
   environment.etc."xdg/custom1/waybar.css".text = ''
-    * { font-family: monospace; font-size: 12px; border: none; border-radius: 0; }
+    * { font-family: monospace; font-size: 14px; border: none; border-radius: 0; }
     window#waybar { background: #111111; color: #eeeeee; }
-    #taskbar button { padding: 0 6px; color: #888888; }
+    #taskbar button { padding: 0 8px; color: #888888; }
     #taskbar button.active { color: #ffffff; background: #333333; }
-    #clock, #pulseaudio, #network, #custom-ram, #tray { padding: 0 8px; }
+    #clock, #pulseaudio, #network, #custom-ram, #tray, #custom-power { padding: 0 10px; }
+    #custom-power { font-size: 18px; }
   '';
 
   # Fuzzel has no daemon. labwc starts it on demand, so the idle cost is 0 MB.
