@@ -20,7 +20,167 @@
   '';
 
   # The key bind, the idle timer, and the sleep hook use the same lock command.
-  lockCmd = "${pkgs.swaylock}/bin/swaylock -f -C /etc/xdg/custom1/swaylock.conf";
+  # WORKAROUND: gtklock -d forks before the lock is active, so a suspend can
+  # start before the screen is locked. gtklock runs the -L command after the
+  # lock is active. The script waits for that signal, then exits, so
+  # swayidle -w and the keybind behave as with swaylock -f. If gtklock fails,
+  # it exits and wait returns, so the script never blocks for good.
+  lockCmd = "${pkgs.writeShellScript "lock" ''
+    trap 'exit 0' USR1
+    ${config.programs.gtklock.package}/bin/gtklock -c /etc/xdg/gtklock/config.ini -L "${pkgs.coreutils}/bin/kill -USR1 $$" &
+    wait
+  ''}";
+
+  # The layout of the lock screen. gtklock reads it as a GtkBuilder file and
+  # looks up the widgets by id. The card shows a lock icon, the title, the
+  # user name, a password box with one dot for each character, an unlock
+  # button, and the hint. The clock and the date sit above the card. The
+  # user name is static: this host has no AccountsService, and tuigreet also
+  # uses a fixed name.
+  # GtkBuilder reads the invisible-char value as a character, not as a number,
+  # so the file uses the entity for the dot.
+  gtklockLayout = pkgs.writeText "gtklock.ui" ''
+    <?xml version="1.0" encoding="UTF-8"?>
+    <interface>
+      <object class="GtkBox" id="window-box">
+        <property name="name">window-box</property>
+        <property name="halign">center</property>
+        <property name="valign">center</property>
+        <property name="orientation">vertical</property>
+        <property name="spacing">36</property>
+        <child>
+          <object class="GtkBox" id="info-box">
+            <property name="name">info-box</property>
+            <property name="halign">center</property>
+            <property name="orientation">vertical</property>
+            <child>
+              <object class="GtkBox" id="time-box">
+                <property name="name">time-box</property>
+                <property name="halign">center</property>
+                <property name="orientation">vertical</property>
+                <child>
+                  <object class="GtkLabel" id="clock-label">
+                    <property name="name">clock-label</property>
+                    <property name="halign">center</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="date-label">
+                    <property name="name">date-label</property>
+                    <property name="halign">center</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkRevealer" id="body-revealer">
+            <property name="transition-type">crossfade</property>
+            <property name="transition-duration">200</property>
+            <property name="reveal-child">0</property>
+            <child>
+              <object class="GtkBox" id="card">
+                <property name="name">card</property>
+                <property name="halign">center</property>
+                <property name="orientation">vertical</property>
+                <property name="spacing">6</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="name">lock-icon</property>
+                    <property name="label">&#xF023;</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="name">lock-title</property>
+                    <property name="label">LOCKED</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="name">user-label</property>
+                    <property name="label">radekp</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkGrid" id="body-grid">
+                    <property name="name">body-grid</property>
+                    <property name="row-spacing">8</property>
+                    <child>
+                      <object class="GtkEntry" id="input-field">
+                        <property name="name">input-field</property>
+                        <property name="width-request">320</property>
+                        <property name="hexpand">1</property>
+                        <property name="visibility">0</property>
+                        <property name="invisible-char">&#x25CF;</property>
+                        <property name="invisible-char-set">1</property>
+                        <property name="caps-lock-warning">0</property>
+                        <property name="input-purpose">password</property>
+                        <property name="placeholder-text">Password</property>
+                        <property name="secondary-icon-name">view-reveal-symbolic</property>
+                        <signal name="icon-release" handler="window_pw_toggle_vis"/>
+                        <signal name="activate" handler="window_pw_check"/>
+                      </object>
+                      <packing><property name="left-attach">0</property><property name="top-attach">0</property></packing>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="unlock-button">
+                        <property name="name">unlock-button</property>
+                        <property name="label">&#xF061;</property>
+                        <signal name="clicked" handler="window_pw_check"/>
+                      </object>
+                      <packing><property name="left-attach">1</property><property name="top-attach">0</property></packing>
+                    </child>
+                    <child>
+                      <object class="GtkRevealer" id="message-revealer">
+                        <property name="transition-type">none</property>
+                        <property name="no-show-all">1</property>
+                        <child>
+                          <object class="GtkScrolledWindow" id="message-scrolled-window">
+                            <property name="hscrollbar-policy">never</property>
+                            <property name="max-content-height">256</property>
+                            <property name="propagate-natural-height">1</property>
+                            <child>
+                              <object class="GtkViewport">
+                                <child>
+                                  <object class="GtkBox" id="message-box">
+                                    <property name="orientation">vertical</property>
+                                    <property name="homogeneous">1</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                      <packing><property name="left-attach">0</property><property name="top-attach">1</property><property name="width">2</property></packing>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="halign">center</property>
+                        <property name="spacing">8</property>
+                        <child><object class="GtkLabel" id="warning-label"><property name="name">warning-label</property></object></child>
+                        <child><object class="GtkLabel" id="error-label"><property name="name">error-label</property></object></child>
+                      </object>
+                      <packing><property name="left-attach">0</property><property name="top-attach">2</property><property name="width">2</property></packing>
+                    </child>
+                    <child>
+                      <object class="GtkLabel" id="input-label">
+                        <property name="name">input-label</property>
+                        <property name="label">Type the password and press Enter</property>
+                      </object>
+                      <packing><property name="left-attach">0</property><property name="top-attach">3</property><property name="width">2</property></packing>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </interface>
+  '';
 
   # The Super key and the launcher button on waybar use the same command.
   launcherCmd = "${pkgs.fuzzel}/bin/fuzzel --config=/etc/xdg/custom1/fuzzel.ini";
@@ -394,30 +554,94 @@ in {
     selection-radius=0
   '';
 
-  # The colors come from the labCombine-xbm theme. They no longer match
-  # sway.nix.
-  environment.etc."xdg/custom1/swaylock.conf".text = ''
-    color=1d1f23
-    font=Noto Sans
-    font-size=16
-    indicator-radius=60
-    show-failed-attempts
-    line-uses-inside
-    inside-color=1d1f23
-    inside-clear-color=1d1f23
-    inside-ver-color=1d1f23
-    inside-wrong-color=1d1f23
-    ring-color=363840
-    ring-clear-color=363840
-    ring-ver-color=3f8ee8
-    ring-wrong-color=f0544c
-    key-hl-color=3f8ee8
-    bs-hl-color=f0544c
-    text-color=dddddd
-    text-clear-color=dddddd
-    text-ver-color=dddddd
-    text-wrong-color=dddddd
-  '';
+  # gtklock replaces swaylock. It shows a card with a password box, a wallpaper
+  # and a power bar. The module writes /etc/xdg/gtklock/config.ini and the PAM
+  # service. The idle-hide option hides the card and the power bar after 20 s
+  # without input. The colors come from the labCombine-xbm theme.
+  programs.gtklock = {
+    enable = true;
+    modules = [pkgs.gtklock-powerbar-module];
+    config = {
+      main = {
+        gtk-theme = "Adwaita-dark";
+        layout = "${gtklockLayout}";
+        time-format = "%H:%M";
+        date-format = "%A, %-d %B";
+        idle-hide = true;
+        idle-timeout = 20;
+        monitor-priority = "DP-2";
+      };
+      powerbar.show-labels = true;
+    };
+    style = ''
+      window {
+        background-color: #1d1f23;
+        background-image: linear-gradient(rgba(17, 18, 21, 0.55), rgba(17, 18, 21, 0.55)), url("${../../../../../extra/wallpapers/23970563-nixos-wallpapers.png}");
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        color: #dddddd;
+        font-family: "Noto Sans", sans-serif;
+      }
+      #clock-label { font-size: 112px; font-weight: 300; color: #f5f5f0; }
+      #date-label { font-size: 22px; color: #bbbbbb; }
+      #card {
+        background-color: rgba(29, 31, 35, 0.94);
+        border: 1px solid #363840;
+        border-top: 3px solid #3f8ee8;
+        padding: 28px 40px 24px 40px;
+      }
+      #lock-icon { font-family: "JetBrainsMono Nerd Font Propo"; font-size: 36px; color: #3f8ee8; }
+      #lock-title { font-size: 12px; font-weight: 600; letter-spacing: 4px; color: #bbbbbb; }
+      #user-label { font-size: 26px; font-weight: 600; margin-bottom: 14px; }
+      #input-field {
+        min-height: 44px;
+        padding: 0 12px;
+        font-size: 20px;
+        letter-spacing: 6px;
+        color: #dddddd;
+        background: #15161a;
+        border: 1px solid #363840;
+        border-right: none;
+        border-radius: 0;
+        box-shadow: none;
+        caret-color: #3f8ee8;
+      }
+      #input-field:focus { border-color: #3f8ee8; }
+      #unlock-button {
+        min-width: 46px;
+        min-height: 44px;
+        font-family: "JetBrainsMono Nerd Font Propo";
+        font-size: 18px;
+        color: #1d1f23;
+        background: #3f8ee8;
+        background-image: none;
+        border: 1px solid #3f8ee8;
+        border-radius: 0;
+        box-shadow: none;
+        text-shadow: none;
+      }
+      #unlock-button:hover { background: #6aa8f0; border-color: #6aa8f0; }
+      #error-label { color: #f0544c; font-weight: 600; }
+      #warning-label { color: #e5c07b; }
+      #input-label { font-size: 12px; color: #888888; margin-top: 4px; }
+      #powerbar-revealer { margin-bottom: 48px; }
+      #powerbar-box button {
+        min-height: 40px;
+        padding: 0 16px;
+        margin: 0 4px;
+        color: #dddddd;
+        background: rgba(29, 31, 35, 0.9);
+        background-image: none;
+        border: 1px solid #363840;
+        border-radius: 0;
+        box-shadow: none;
+        text-shadow: none;
+      }
+      #powerbar-box button:hover { color: #3f8ee8; border-color: #3f8ee8; }
+      #powerbar-box #poweroff-button:hover { color: #f0544c; border-color: #f0544c; }
+    '';
+  };
 
   # The colors match the dark bar of waybar.
   environment.etc."xdg/custom1/mako.conf".text = ''

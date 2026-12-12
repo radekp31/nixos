@@ -30,21 +30,21 @@ Close terminals and other apps first.
 
 ## Components
 
-| Part             | Program                   | Where                                                         | Idle cost |
-| ---------------- | ------------------------- | ------------------------------------------------------------- | --------- |
-| Login            | greetd + tuigreet         | `services.greetd`                                             | 0 MB      |
-| Console colors   | kernel palette            | `console.colors`                                              | 0 MB      |
-| Compositor       | labwc (nixpkgs)           | `/etc/xdg/labwc/rc.xml`                                       | ~26 MB    |
-| Window theme     | labCombine-xbm            | `share/themes`, pinned commit                                 | 0 MB      |
-| Panel            | waybar                    | `/etc/xdg/custom1/waybar.*`                                   | ~12 MB    |
-| Launcher         | fuzzel                    | `/etc/xdg/custom1/fuzzel.ini`                                 | 0 MB      |
-| Power menu       | fuzzel `--dmenu`          | `powerMenu` script (Lock, Suspend, Logout, Reboot, Power off) | 0 MB      |
-| Notifications    | mako                      | `/etc/xdg/custom1/mako.conf`                                  | ~1 MB     |
-| Lock and idle    | swaylock, swayidle, wlopm | `/etc/xdg/custom1/swaylock.conf`                              | ~1 MB     |
-| Background       | swaybg, one color         | autostart                                                     | ~1 MB     |
-| Polkit agent     | polkit_gnome              | autostart                                                     | ~6 MB     |
-| Network applet   | nm-applet                 | systemd user service                                          | ~8 MB     |
-| Bluetooth applet | blueman-applet            | autostart                                                     | ~15 MB    |
+| Part             | Program                                    | Where                                                         | Idle cost |
+| ---------------- | ------------------------------------------ | ------------------------------------------------------------- | --------- |
+| Login            | greetd + tuigreet                          | `services.greetd`                                             | 0 MB      |
+| Console colors   | kernel palette                             | `console.colors`                                              | 0 MB      |
+| Compositor       | labwc (nixpkgs)                            | `/etc/xdg/labwc/rc.xml`                                       | ~26 MB    |
+| Window theme     | labCombine-xbm                             | `share/themes`, pinned commit                                 | 0 MB      |
+| Panel            | waybar                                     | `/etc/xdg/custom1/waybar.*`                                   | ~12 MB    |
+| Launcher         | fuzzel                                     | `/etc/xdg/custom1/fuzzel.ini`                                 | 0 MB      |
+| Power menu       | fuzzel `--dmenu`                           | `powerMenu` script (Lock, Suspend, Logout, Reboot, Power off) | 0 MB      |
+| Notifications    | mako                                       | `/etc/xdg/custom1/mako.conf`                                  | ~1 MB     |
+| Lock and idle    | gtklock + powerbar module, swayidle, wlopm | `/etc/xdg/gtklock/config.ini`                                 | 0 MB      |
+| Background       | swaybg, one color                          | autostart                                                     | ~1 MB     |
+| Polkit agent     | polkit_gnome                               | autostart                                                     | ~6 MB     |
+| Network applet   | nm-applet                                  | systemd user service                                          | ~8 MB     |
+| Bluetooth applet | blueman-applet                             | autostart                                                     | ~15 MB    |
 
 ### Keys and mouse
 
@@ -90,6 +90,12 @@ so all other labwc defaults stay.
   names `Qogir-Dark`, and that theme is gone. A system default cannot
   override a user value, but a lock can. The trade-off: a GUI cannot change
   these two keys.
+- **gtklock replaces swaylock.** gtklock shows a traditional card with a
+  password box that shows one dot for each character. swaylock has only a
+  ring. The card hides when idle, and a power bar gives Suspend, Reboot and
+  Power off. gtklock runs only while the screen is locked, so the idle cost is
+  0 MB. The user name on the card is static, because this host has no
+  AccountsService.
 - **custom1 owns greetd.** The `tuigreet` module import is commented out. Both
   together conflict on the greetd command.
 
@@ -103,6 +109,11 @@ so all other labwc defaults stay.
   remove the `#` from the loop line.
 - **Launcher logo width.** The Nerd Font logo is wider than its cell. The
   button has a larger right padding, so it does not touch the divider.
+- **Lock wrapper.** `gtklock -d` forks before the lock is active, so a
+  suspend can start before the screen is locked. The `lockCmd` script starts
+  gtklock with `-L`. gtklock runs that command after the lock is active, and
+  the script exits then. swayidle and the key bind wait for the lock, as they
+  did with `swaylock -f`.
 - **Console palette.** tuigreet can use only the 16 console colors. The
   palette applies to all text consoles and needs a reboot.
 
