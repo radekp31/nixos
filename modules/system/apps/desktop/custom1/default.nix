@@ -21,6 +21,18 @@
   # The key bind, the idle timer, and the sleep hook use the same lock command.
   lockCmd = "${pkgs.swaylock}/bin/swaylock -f -C /etc/xdg/custom1/swaylock.conf";
 
+  # labwc window theme. labwc reads themes from share/themes. This copies only
+  # labCombine-xbm from the labwc-themes repo. nixpkgs has no package for it.
+  labCombineTheme = pkgs.runCommand "labcombine-xbm-theme" {} ''
+    mkdir -p $out/share/themes
+    cp -r ${pkgs.fetchFromGitHub {
+      owner = "labwc";
+      repo = "labwc-themes";
+      rev = "d3f1ba669c0596aca95a6044183b70d2185fb1b3";
+      hash = "sha256-CHIlYtWb0piy4tXYcadsTIY3VJ5AIyXNCYi1FV6K40k=";
+    }}/labCombine-xbm $out/share/themes/
+  '';
+
   # The power button on waybar opens this menu. fuzzel has no daemon, so the
   # idle cost is 0 MB. The menu is also the confirmation step. Escape returns
   # an empty string, so nothing happens.
@@ -93,6 +105,7 @@ in {
   environment.systemPackages = with pkgs; [
     pavucontrol
     wl-clipboard
+    labCombineTheme
   ];
 
   # labwc reads /etc/xdg/labwc when ~/.config/labwc does not exist.
@@ -111,6 +124,9 @@ in {
   environment.etc."xdg/labwc/rc.xml".text = ''
     <?xml version="1.0"?>
     <labwc_config>
+      <theme>
+        <name>labCombine-xbm</name>
+      </theme>
       <keyboard>
         <default />
         <keybind key="Super_L" onRelease="yes">
