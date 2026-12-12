@@ -19,10 +19,10 @@ The goal is the lowest idle RAM for a usable stacking desktop. The target is
 about 600 MB. The kernel and the NVIDIA driver alone use about 520 MB, so the
 desktop has little room.
 
-| Date       | Idle RAM | Note                                                   |
-| ---------- | -------- | ------------------------------------------------------ |
-| 2026-12-12 | ~730 MB  | Budgie still imported, Xwayland kept alive by PipeWire |
-| 2026-12-12 | not yet  | Budgie off, PipeWire X11 bell off. Expected 670-700 MB |
+| Date       | Idle RAM | Note                                                                                     |
+| ---------- | -------- | ---------------------------------------------------------------------------------------- |
+| 2026-12-12 | ~730 MB  | Budgie still imported, Xwayland kept alive by PipeWire                                   |
+| 2026-12-12 | not yet  | Budgie off, PipeWire X11 bell off. Expected 670-700 MB, wallpaper added (+20-25 MB est.) |
 
 Measure 1 minute after login. Use the **RAM:** value on the bar. It uses the
 htop formula: `MemTotal - MemFree - Buffers - Cached - SReclaimable`.
@@ -30,21 +30,21 @@ Close terminals and other apps first.
 
 ## Components
 
-| Part             | Program                                    | Where                                                         | Idle cost |
-| ---------------- | ------------------------------------------ | ------------------------------------------------------------- | --------- |
-| Login            | greetd + tuigreet                          | `services.greetd`                                             | 0 MB      |
-| Console colors   | kernel palette                             | `console.colors`                                              | 0 MB      |
-| Compositor       | labwc (nixpkgs)                            | `/etc/xdg/labwc/rc.xml`                                       | ~26 MB    |
-| Window theme     | labCombine-xbm                             | `share/themes`, pinned commit                                 | 0 MB      |
-| Panel            | waybar                                     | `/etc/xdg/custom1/waybar.*`                                   | ~12 MB    |
-| Launcher         | fuzzel                                     | `/etc/xdg/custom1/fuzzel.ini`                                 | 0 MB      |
-| Power menu       | fuzzel `--dmenu`                           | `powerMenu` script (Lock, Suspend, Logout, Reboot, Power off) | 0 MB      |
-| Notifications    | mako                                       | `/etc/xdg/custom1/mako.conf`                                  | ~1 MB     |
-| Lock and idle    | gtklock + powerbar module, swayidle, wlopm | `/etc/xdg/gtklock/config.ini`                                 | 0 MB      |
-| Background       | swaybg, one color                          | autostart                                                     | ~1 MB     |
-| Polkit agent     | polkit_gnome                               | autostart                                                     | ~6 MB     |
-| Network applet   | nm-applet                                  | systemd user service                                          | ~8 MB     |
-| Bluetooth applet | blueman-applet                             | autostart                                                     | ~15 MB    |
+| Part             | Program                                           | Where                                                         | Idle cost            |
+| ---------------- | ------------------------------------------------- | ------------------------------------------------------------- | -------------------- |
+| Login            | greetd + tuigreet                                 | `services.greetd`                                             | 0 MB                 |
+| Console colors   | kernel palette                                    | `console.colors`                                              | 0 MB                 |
+| Compositor       | labwc (nixpkgs)                                   | `/etc/xdg/labwc/rc.xml`                                       | ~26 MB               |
+| Window theme     | labCombine-xbm                                    | `share/themes`, pinned commit                                 | 0 MB                 |
+| Panel            | waybar                                            | `/etc/xdg/custom1/waybar.*`                                   | ~12 MB               |
+| Launcher         | fuzzel                                            | `/etc/xdg/custom1/fuzzel.ini`                                 | 0 MB                 |
+| Power menu       | fuzzel `--dmenu`                                  | `powerMenu` script (Lock, Suspend, Logout, Reboot, Power off) | 0 MB                 |
+| Notifications    | mako                                              | `/etc/xdg/custom1/mako.conf`                                  | ~1 MB                |
+| Lock and idle    | gtklock + powerbar module, swayidle, wlopm        | `/etc/xdg/gtklock/config.ini`                                 | 0 MB                 |
+| Background       | swaybg, NixOS wallpaper (same as the lock screen) | autostart                                                     | ~20-25 MB (estimate) |
+| Polkit agent     | polkit_gnome                                      | autostart                                                     | ~6 MB                |
+| Network applet   | nm-applet                                         | systemd user service                                          | ~8 MB                |
+| Bluetooth applet | blueman-applet                                    | autostart                                                     | ~15 MB               |
 
 ### Keys and mouse
 
@@ -96,6 +96,14 @@ so all other labwc defaults stay.
   Power off. gtklock runs only while the screen is locked, so the idle cost is
   0 MB. The user name on the card is static, because this host has no
   AccountsService.
+- **The desktop shows a wallpaper image.** It costs about 20-25 MB of idle
+  RAM (one decoded buffer for each monitor), and possibly the same in VRAM.
+  The user chose it on 2026-12-12. Use `-c` only to get the RAM back.
+- **The wallpaper is upscaled.** The original
+  `extra/wallpapers/23970563-nixos-wallpapers.png` is 1920x1080. The
+  2560x1440 copy came from `realesrgan-ncnn-vulkan -n realesrgan-x4plus`
+  (4x), then a Lanczos resize to 2560x1440 and `oxipng`. The anime model drew
+  dark halos on the edges.
 - **custom1 owns greetd.** The `tuigreet` module import is commented out. Both
   together conflict on the greetd command.
 
@@ -130,7 +138,7 @@ Sorted by priority. The cost is the idle RAM.
 | Secret storage                       | Add gnome-keyring back only if an app fails to save a password. `~/.local/share/keyrings/login.keyring` is still on disk. | ~5 MB |
 | Monitor settings GUI                 | `wdisplays`, started by hand only when needed                                                                             | 0 MB  |
 | Notification history, do-not-disturb | A waybar button that runs `makoctl`                                                                                       | 0 MB  |
-| Desktop icons, wallpaper image       | Not planned                                                                                                               | -     |
+| Desktop icons                        | Not planned                                                                                                               | -     |
 
 ### 2. Clean-up and polish
 

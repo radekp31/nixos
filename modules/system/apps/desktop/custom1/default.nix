@@ -220,6 +220,10 @@
       'Power off') systemctl poweroff ;;
     esac
   '';
+
+  # The desktop and the lock screen use the same image. It is the 1920x1080
+  # original, upscaled to 2560x1440 for the LG DP-2. See the README.
+  wallpaper = ../../../../../extra/wallpapers/23970563-nixos-wallpapers-2560x1440.png;
 in {
   # The ter-v22b font makes the greeter text large and readable on the 1440p
   # screen. This module sets the font. No other module sets it.
@@ -447,7 +451,7 @@ in {
       systemctl --user --no-block start labwc-session.target
       ${pkgs.waybar}/bin/waybar -c /etc/xdg/custom1/waybar.json -s /etc/xdg/custom1/waybar.css &
       ${pkgs.mako}/bin/mako --config /etc/xdg/custom1/mako.conf &
-      ${pkgs.swaybg}/bin/swaybg -c '#1a1b26' &
+      ${pkgs.swaybg}/bin/swaybg -i ${wallpaper} -m fill -c '#1a1b26' &
       ${pkgs.swayidle}/bin/swayidle -w \
         timeout 600 '${lockCmd}' \
         timeout 900 '${pkgs.wlopm}/bin/wlopm --off "*"' \
@@ -576,7 +580,7 @@ in {
     style = ''
       window {
         background-color: #1d1f23;
-        background-image: linear-gradient(rgba(17, 18, 21, 0.55), rgba(17, 18, 21, 0.55)), url("${../../../../../extra/wallpapers/23970563-nixos-wallpapers.png}");
+        background-image: linear-gradient(rgba(17, 18, 21, 0.55), rgba(17, 18, 21, 0.55)), url("${wallpaper}");
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
