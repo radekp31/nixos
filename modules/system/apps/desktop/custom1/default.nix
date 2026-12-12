@@ -261,7 +261,9 @@ in {
     #taskbar button.active { color: #ffffff; background: #333333; }
     #clock, #pulseaudio, #network, #custom-ram, #tray, #custom-power, #custom-launcher { padding: 0 10px; }
     #custom-power, #custom-launcher { font-size: 18px; }
-    #custom-launcher { margin-right: 12px; }
+    /* The divider uses the window border color of the theme. The top and
+       bottom margins make the line shorter than the bar. */
+    #custom-launcher { margin: 10px 12px 10px 0; border-right: 1px solid #363840; }
   '';
 
   # Fuzzel has no daemon. labwc starts it on demand, so the idle cost is 0 MB.
