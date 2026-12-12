@@ -162,6 +162,12 @@ in {
     <labwc_config>
       <theme>
         <name>labCombine-xbm</name>
+        <!-- No place attribute: title bars, menus and the window switcher.
+             The labwc default is "sans" at 10 px, too small on a 1440p screen. -->
+        <font>
+          <name>Noto Sans</name>
+          <size>14</size>
+        </font>
       </theme>
       <keyboard>
         <default />
@@ -299,7 +305,10 @@ in {
   };
 
   environment.etc."xdg/custom1/waybar.css".text = ''
-    * { font-family: monospace; font-size: 14px; border: none; border-radius: 0; }
+    /* Noto Sans is a proportional UI font. The Nerd Font icons come from the
+       fontconfig fallback. "tnum" gives the digits equal width, so the clock
+       and the RAM value do not move the other modules. */
+    * { font-family: "Noto Sans", sans-serif; font-size: 15px; font-feature-settings: "tnum"; border: none; border-radius: 0; }
     window#waybar { background: #111111; color: #eeeeee; }
     #taskbar button { padding: 0 8px; color: #888888; }
     #taskbar button.active { color: #ffffff; background: #333333; }
