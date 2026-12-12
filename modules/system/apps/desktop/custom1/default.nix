@@ -254,9 +254,30 @@ in {
   '';
 
   # Fuzzel has no daemon. labwc starts it on demand, so the idle cost is 0 MB.
+  # The colors and the flat 1 px border match the labCombine-xbm theme
+  # (themerc). The format is RRGGBBAA.
   environment.etc."xdg/custom1/fuzzel.ini".text = ''
     [main]
     font=JetBrains Mono:size=12
+
+    [colors]
+    background=1d1f23ff
+    text=ddddddff
+    message=ddddddff
+    prompt=ccccccff
+    placeholder=bbbbbbff
+    input=ddddddff
+    match=3f8ee8ff
+    selection=3f8ee8ff
+    selection-text=1d1f23ff
+    selection-match=f5f5f0ff
+    counter=bbbbbbff
+    border=363840ff
+
+    [border]
+    width=1
+    radius=0
+    selection-radius=0
   '';
 
   # The settings are the same as programs.swaylock.settings in sway.nix. A
