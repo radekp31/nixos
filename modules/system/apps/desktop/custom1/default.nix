@@ -141,6 +141,9 @@ in {
   # primary again when the Xwayland PID changes. The loop connects to Xwayland
   # only when the PID changes. A connection at each poll would keep Xwayland
   # alive and use RAM. Polling is suboptimal. Xwayland has no start event.
+  # TEST: The loop is off. The wlr-randr line puts DP-2 at 0,0, and that is
+  # possibly enough. Start a Proton game. If it offers 1440p, delete the loop.
+  # If it does not, remove the "#" from the loop line.
   #
   # labwc-session.target binds graphical-session.target. User services that
   # need the session start from it, for example the foot server and nm-applet.
@@ -152,7 +155,7 @@ in {
     mode = "0755";
     text = ''
       (sleep 1; ${pkgs.wlr-randr}/bin/wlr-randr --output DP-2 --pos 0,0 --output HDMI-A-1 --pos -1920,0) &
-      (last=; while sleep 3; do pid=$(${pkgs.procps}/bin/pgrep -x Xwayland) || continue; [ "$pid" = "$last" ] || { ${pkgs.xrandr}/bin/xrandr --output DP-2 --primary && last=$pid; }; done) &
+      #(last=; while sleep 3; do pid=$(${pkgs.procps}/bin/pgrep -x Xwayland) || continue; [ "$pid" = "$last" ] || { ${pkgs.xrandr}/bin/xrandr --output DP-2 --primary && last=$pid; }; done) &
       systemctl --user --no-block start labwc-session.target
       ${pkgs.waybar}/bin/waybar -c /etc/xdg/custom1/waybar.json -s /etc/xdg/custom1/waybar.css &
       ${pkgs.mako}/bin/mako --config /etc/xdg/custom1/mako.conf &
