@@ -187,6 +187,8 @@
 
   # labwc window theme. labwc reads themes from share/themes. This copies only
   # labCombine-xbm from the labwc-themes repo. nixpkgs has no package for it.
+  # The folder also holds a small GTK3 theme for gsimplecal. It imports
+  # Adwaita-dark and sets the labCombine-xbm colors.
   labCombineTheme = pkgs.runCommand "labcombine-xbm-theme" {} ''
     mkdir -p $out/share/themes
     cp -r ${pkgs.fetchFromGitHub {
@@ -195,6 +197,23 @@
       rev = "d3f1ba669c0596aca95a6044183b70d2185fb1b3";
       hash = "sha256-CHIlYtWb0piy4tXYcadsTIY3VJ5AIyXNCYi1FV6K40k=";
     }}/labCombine-xbm $out/share/themes/
+    chmod -R u+w $out/share/themes
+    mkdir -p $out/share/themes/labCombine-xbm/gtk-3.0
+    cp ${pkgs.writeText "labcombine-gtk.css" ''
+      /* GTK3 theme for gsimplecal only: Adwaita-dark with the labCombine-xbm colors. */
+      @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+      window, .background { background-color: #1d1f23; color: #dddddd; }
+      window { border: 1px solid #363840; }
+      calendar, calendar.view { background-color: #1d1f23; color: #dddddd; border: none; }
+      calendar:backdrop { color: #dddddd; }
+      calendar.header { border-bottom: 1px solid #363840; }
+      calendar.highlight, calendar.highlight:backdrop { color: #888888; }
+      calendar.button, calendar.button:backdrop { color: #bbbbbb; }
+      calendar.button:hover { color: #3f8ee8; }
+      calendar:indeterminate { color: #4d5066; }
+      calendar:selected, calendar:selected:backdrop { background-color: #3f8ee8; color: #1d1f23; border-radius: 0; }
+    ''} $out/share/themes/labCombine-xbm/gtk-3.0/gtk.css
   '';
 
   # The Print key runs this script. labwc Execute does not use a shell, so the
@@ -305,6 +324,10 @@ in {
       "${pkgs.tuigreet}/bin/tuigreet"
       "--remember"
       "--remember-session"
+      # One bullet for each typed character. The console font ter-v22b has
+      # U+2022 but not U+25CF.
+      "--asterisks"
+      "--asterisks-char '•'"
       "--sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
       # greetd connects the session output to tty1. systemd-cat sends it to
       # the journal.
@@ -568,9 +591,10 @@ in {
     clock = {
       format = "{:%Y-%m-%d %H:%M}";
       # A click opens gsimplecal. A second click closes it. It has no daemon,
-      # so the idle cost is 0 MB.
+      # so the idle cost is 0 MB. GTK_THEME applies the labCombine-xbm colors
+      # to gsimplecal only. Other GTK apps keep Adwaita.
       tooltip = false;
-      on-click = "${pkgs.gsimplecal}/bin/gsimplecal";
+      on-click = "GTK_THEME=labCombine-xbm ${pkgs.gsimplecal}/bin/gsimplecal";
     };
     pulseaudio.on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
     network = {

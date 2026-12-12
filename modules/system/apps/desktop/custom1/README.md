@@ -32,7 +32,7 @@ Close terminals and other apps first.
 
 | Part                | Program                                              | Where                                                         | Idle cost            |
 | ------------------- | ---------------------------------------------------- | ------------------------------------------------------------- | -------------------- |
-| Login               | greetd + tuigreet                                    | `services.greetd`                                             | 0 MB                 |
+| Login               | greetd + tuigreet (bullets for the password)         | `services.greetd`                                             | 0 MB                 |
 | Console colors      | kernel palette                                       | `console.colors`                                              | 0 MB                 |
 | Compositor          | labwc (nixpkgs)                                      | `/etc/xdg/labwc/rc.xml`                                       | ~26 MB               |
 | Window theme        | labCombine-xbm                                       | `share/themes`, pinned commit                                 | 0 MB                 |
@@ -110,6 +110,9 @@ so all other labwc defaults stay.
   2560x1440 copy came from `realesrgan-ncnn-vulkan -n realesrgan-x4plus`
   (4x), then a Lanczos resize to 2560x1440 and `oxipng`. The anime model drew
   dark halos on the edges.
+- **The calendar has its own GTK3 theme.** The waybar click sets
+  `GTK_THEME=labCombine-xbm` for gsimplecal only. The theme is a GTK3 folder
+  inside the labCombine-xbm folder. Other GTK apps keep Adwaita.
 - **custom1 owns greetd.** The `tuigreet` module import is commented out. Both
   together conflict on the greetd command.
 
