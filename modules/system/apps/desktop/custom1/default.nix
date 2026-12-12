@@ -227,7 +227,7 @@
   bellSlash = builtins.fromJSON ''""'';
 
   # The bell on waybar. It shows a crossed bell when do-not-disturb is on.
-  # waybar runs it again after each click (exec-on-event), so it needs no poll.
+  # waybar runs it at start and on signal 8, so it needs no poll.
   notifyState = pkgs.writeShellScript "notify-state" ''
     if ${pkgs.mako}/bin/makoctl mode | ${pkgs.gnugrep}/bin/grep -qx do-not-disturb; then
       echo '${bellSlash}'
@@ -519,10 +519,16 @@ in {
       tooltip = false;
       on-click = "${powerMenu}";
     };
+    # waybar starts the click command and does not wait for it. With
+    # exec-on-event, the state script can run first and show the old state.
+    # The click command sends signal 8 after the toggle. The signal runs the
+    # state script.
     "custom/notification" = {
       exec = "${notifyState}";
+      exec-on-event = false;
+      signal = 8;
       tooltip = false;
-      on-click = "${pkgs.mako}/bin/makoctl mode -t do-not-disturb";
+      on-click = "${pkgs.mako}/bin/makoctl mode -t do-not-disturb; ${pkgs.procps}/bin/pkill -RTMIN+8 -x waybar";
       on-click-right = "${pkgs.mako}/bin/makoctl restore";
     };
     clock = {
