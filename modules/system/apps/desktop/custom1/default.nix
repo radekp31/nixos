@@ -522,13 +522,14 @@ in {
     # waybar starts the click command and does not wait for it. With
     # exec-on-event, the state script can run first and show the old state.
     # The click command sends signal 8 after the toggle. The signal runs the
-    # state script.
+    # state script. The Nix wrapper names the process .waybar-wrapped, so the
+    # pattern must not use -x.
     "custom/notification" = {
       exec = "${notifyState}";
       exec-on-event = false;
       signal = 8;
       tooltip = false;
-      on-click = "${pkgs.mako}/bin/makoctl mode -t do-not-disturb; ${pkgs.procps}/bin/pkill -RTMIN+8 -x waybar";
+      on-click = "${pkgs.mako}/bin/makoctl mode -t do-not-disturb; ${pkgs.procps}/bin/pkill -RTMIN+8 waybar";
       on-click-right = "${pkgs.mako}/bin/makoctl restore";
     };
     clock = {
