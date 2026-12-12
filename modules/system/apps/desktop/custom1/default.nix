@@ -179,6 +179,17 @@ in {
           <action name="MoveToOutput" direction="down" wrap="no" />
         </keybind>
       </keyboard>
+      <mouse>
+        <default />
+        <!-- A left press on the desktop opened the root menu. "None" removes
+             only this default binding. The right and middle press still
+             open the menu. -->
+        <context name="Root">
+          <mousebind button="Left" action="Press">
+            <action name="None" />
+          </mousebind>
+        </context>
+      </mouse>
     </labwc_config>
   '';
 
