@@ -30,21 +30,24 @@ Close terminals and other apps first.
 
 ## Components
 
-| Part             | Program                                           | Where                                                         | Idle cost            |
-| ---------------- | ------------------------------------------------- | ------------------------------------------------------------- | -------------------- |
-| Login            | greetd + tuigreet                                 | `services.greetd`                                             | 0 MB                 |
-| Console colors   | kernel palette                                    | `console.colors`                                              | 0 MB                 |
-| Compositor       | labwc (nixpkgs)                                   | `/etc/xdg/labwc/rc.xml`                                       | ~26 MB               |
-| Window theme     | labCombine-xbm                                    | `share/themes`, pinned commit                                 | 0 MB                 |
-| Panel            | waybar                                            | `/etc/xdg/custom1/waybar.*`                                   | ~12 MB               |
-| Launcher         | fuzzel                                            | `/etc/xdg/custom1/fuzzel.ini`                                 | 0 MB                 |
-| Power menu       | fuzzel `--dmenu`                                  | `powerMenu` script (Lock, Suspend, Logout, Reboot, Power off) | 0 MB                 |
-| Notifications    | mako                                              | `/etc/xdg/custom1/mako.conf`                                  | ~1 MB                |
-| Lock and idle    | gtklock + powerbar module, swayidle, wlopm        | `/etc/xdg/gtklock/config.ini`                                 | 0 MB                 |
-| Background       | swaybg, NixOS wallpaper (same as the lock screen) | autostart                                                     | ~20-25 MB (estimate) |
-| Polkit agent     | polkit_gnome                                      | autostart                                                     | ~6 MB                |
-| Network applet   | nm-applet                                         | systemd user service                                          | ~8 MB                |
-| Bluetooth applet | blueman-applet                                    | autostart                                                     | ~15 MB               |
+| Part                | Program                                           | Where                                                         | Idle cost            |
+| ------------------- | ------------------------------------------------- | ------------------------------------------------------------- | -------------------- |
+| Login               | greetd + tuigreet                                 | `services.greetd`                                             | 0 MB                 |
+| Console colors      | kernel palette                                    | `console.colors`                                              | 0 MB                 |
+| Compositor          | labwc (nixpkgs)                                   | `/etc/xdg/labwc/rc.xml`                                       | ~26 MB               |
+| Window theme        | labCombine-xbm                                    | `share/themes`, pinned commit                                 | 0 MB                 |
+| Panel               | waybar                                            | `/etc/xdg/custom1/waybar.*`                                   | ~12 MB               |
+| Launcher            | fuzzel                                            | `/etc/xdg/custom1/fuzzel.ini`                                 | 0 MB                 |
+| Power menu          | fuzzel `--dmenu`                                  | `powerMenu` script (Lock, Suspend, Logout, Reboot, Power off) | 0 MB                 |
+| Notifications       | mako                                              | `/etc/xdg/custom1/mako.conf`                                  | ~1 MB                |
+| Lock and idle       | gtklock + powerbar module, swayidle, wlopm        | `/etc/xdg/gtklock/config.ini`                                 | 0 MB                 |
+| Background          | swaybg, NixOS wallpaper (same as the lock screen) | autostart                                                     | ~20-25 MB (estimate) |
+| Polkit agent        | polkit_gnome                                      | autostart                                                     | ~6 MB                |
+| Network applet      | nm-applet                                         | systemd user service                                          | ~8 MB                |
+| Bluetooth applet    | blueman-applet                                    | autostart                                                     | ~15 MB               |
+| Calendar            | waybar clock tooltip                              | `waybar.json`                                                 | 0 MB                 |
+| Notification button | waybar `custom/notification`, `makoctl`           | `waybar.json`, `mako.conf`                                    | 0 MB                 |
+| Monitor GUI         | wdisplays, started by hand                        | `systemPackages`                                              | 0 MB                 |
 
 ### Keys and mouse
 
@@ -61,6 +64,9 @@ Close terminals and other apps first.
 | Print                    | Select an area, copy the PNG to the clipboard            |
 | Volume keys              | Raise, lower, mute with `wpctl` (5% steps, 100% maximum) |
 | Left click on desktop    | Nothing. The right and middle click open the root menu.  |
+| Left click on the bell   | Do-not-disturb on or off                                 |
+| Right click on the bell  | Show the last notification again                         |
+| Scroll on the clock      | Next or previous month in the calendar                   |
 
 The rc.xml starts the `<keyboard>` and `<mouse>` sections with `<default />`,
 so all other labwc defaults stay.
@@ -131,14 +137,11 @@ Sorted by priority. The cost is the idle RAM.
 
 ### 1. Things Budgie had
 
-| Item                                 | Recommendation                                                                                                            | Cost  |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ----- |
-| Calendar on the clock                | waybar `clock` tooltip with `calendar`                                                                                    | 0 MB  |
-| Night light                          | `wlsunset`, started from the autostart                                                                                    | ~3 MB |
-| Secret storage                       | Add gnome-keyring back only if an app fails to save a password. `~/.local/share/keyrings/login.keyring` is still on disk. | ~5 MB |
-| Monitor settings GUI                 | `wdisplays`, started by hand only when needed                                                                             | 0 MB  |
-| Notification history, do-not-disturb | A waybar button that runs `makoctl`                                                                                       | 0 MB  |
-| Desktop icons                        | Not planned                                                                                                               | -     |
+| Item           | Recommendation                                                                                                            | Cost  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Night light    | `wlsunset`, started from the autostart                                                                                    | ~3 MB |
+| Secret storage | Add gnome-keyring back only if an app fails to save a password. `~/.local/share/keyrings/login.keyring` is still on disk. | ~5 MB |
+| Desktop icons  | Not planned                                                                                                               | -     |
 
 ### 2. Clean-up and polish
 

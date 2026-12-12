@@ -221,6 +221,21 @@
     esac
   '';
 
+  # The Nerd Font bell (U+F0F3) and the crossed bell (U+F1F6). Nix strings
+  # have no \u escape, so fromJSON makes the characters.
+  bell = builtins.fromJSON ''""'';
+  bellSlash = builtins.fromJSON ''""'';
+
+  # The bell on waybar. It shows a crossed bell when do-not-disturb is on.
+  # waybar runs it again after each click (exec-on-event), so it needs no poll.
+  notifyState = pkgs.writeShellScript "notify-state" ''
+    if ${pkgs.mako}/bin/makoctl mode | ${pkgs.gnugrep}/bin/grep -qx do-not-disturb; then
+      echo '${bellSlash}'
+    else
+      echo '${bell}'
+    fi
+  '';
+
   # The desktop and the lock screen use the same image. It is the 1920x1080
   # original, upscaled to 2560x1440 for the LG DP-2. See the README.
   wallpaper = ../../../../../extra/wallpapers/23970563-nixos-wallpapers-2560x1440.png;
@@ -318,6 +333,9 @@ in {
     wl-clipboard
     labCombineTheme
     adwaita-icon-theme
+    # A monitor GUI. Start it by hand from fuzzel. The wlr-randr line in the
+    # autostart resets its changes at each login.
+    wdisplays
   ];
 
   # The user dconf database names the icon theme and the cursor theme
@@ -481,7 +499,7 @@ in {
     height = 48;
     modules-left = ["custom/launcher" "wlr/taskbar"];
     modules-center = ["clock"];
-    modules-right = ["tray" "pulseaudio" "network" "custom/ram" "custom/power"];
+    modules-right = ["tray" "custom/notification" "pulseaudio" "network" "custom/ram" "custom/power"];
 
     "wlr/taskbar" = {
       on-click = "activate";
@@ -501,7 +519,33 @@ in {
       tooltip = false;
       on-click = "${powerMenu}";
     };
-    clock.format = "{:%Y-%m-%d %H:%M}";
+    "custom/notification" = {
+      exec = "${notifyState}";
+      tooltip = false;
+      on-click = "${pkgs.mako}/bin/makoctl mode -t do-not-disturb";
+      on-click-right = "${pkgs.mako}/bin/makoctl restore";
+    };
+    clock = {
+      format = "{:%Y-%m-%d %H:%M}";
+      # <tt> gives the calendar a monospace font, so the columns line up.
+      tooltip-format = "<tt>{calendar}</tt>";
+      calendar = {
+        mode = "month";
+        weeks-pos = "left";
+        on-scroll = 1;
+        format = {
+          today = "<span color='#3f8ee8'><b>{}</b></span>";
+          weeks = "<span color='#888888'>{}</span>";
+          weekdays = "<span color='#bbbbbb'>{}</span>";
+          months = "<b>{}</b>";
+        };
+      };
+      # Scroll on the clock to show the next or previous month.
+      actions = {
+        on-scroll-up = "shift_up";
+        on-scroll-down = "shift_down";
+      };
+    };
     pulseaudio.on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
     network = {
       format-wifi = "WIFI: {essid}";
@@ -523,7 +567,9 @@ in {
     window#waybar { background: #111111; color: #eeeeee; }
     #taskbar button { padding: 0 8px; color: #888888; }
     #taskbar button.active { color: #ffffff; background: #333333; }
-    #clock, #pulseaudio, #network, #custom-ram, #tray, #custom-power, #custom-launcher { padding: 0 10px; }
+    #clock, #pulseaudio, #network, #custom-ram, #tray, #custom-power, #custom-launcher, #custom-notification { padding: 0 10px; }
+    tooltip { background: #1d1f23; border: 1px solid #363840; }
+    tooltip label { color: #dddddd; }
     #custom-power, #custom-launcher { font-size: 18px; }
     /* The divider uses the window border color of the theme. The top and
        bottom margins make the line shorter than the bar. */
@@ -647,7 +693,8 @@ in {
     '';
   };
 
-  # The colors match the dark bar of waybar.
+  # The colors match the dark bar of waybar. The do-not-disturb mode hides new
+  # notifications. They stay in the history.
   environment.etc."xdg/custom1/mako.conf".text = ''
     font=monospace 11
     anchor=bottom-right
@@ -655,5 +702,8 @@ in {
     background-color=#111111
     text-color=#eeeeee
     border-color=#333333
+
+    [mode=do-not-disturb]
+    invisible=1
   '';
 }
