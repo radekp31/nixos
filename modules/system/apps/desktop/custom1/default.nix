@@ -261,6 +261,7 @@ in {
     #taskbar button.active { color: #ffffff; background: #333333; }
     #clock, #pulseaudio, #network, #custom-ram, #tray, #custom-power, #custom-launcher { padding: 0 10px; }
     #custom-power, #custom-launcher { font-size: 18px; }
+    #custom-launcher { margin-right: 12px; }
   '';
 
   # Fuzzel has no daemon. labwc starts it on demand, so the idle cost is 0 MB.
