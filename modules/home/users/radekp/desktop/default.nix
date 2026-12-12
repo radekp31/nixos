@@ -24,8 +24,9 @@
     # Sway accessories
     ./sway.nix
 
-    # Budgie accessories
-    ./budgie.nix
+    # Budgie accessories. Off since 2026-12-12, together with the Budgie
+    # system module in hosts/nixos-desktop.
+    #./budgie.nix
   ];
 
   # Export XDG_CONFIG_HOME and the other XDG variables to the shell and to the

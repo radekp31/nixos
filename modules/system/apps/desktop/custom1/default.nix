@@ -1,6 +1,7 @@
 # custom1: a full stacking desktop on labwc. One import gives the login
 # screen, the session, the panel, the launcher, the lock screen, and the
-# notifications. This module is self-contained. It replaces Budgie later.
+# notifications. This module is self-contained. It replaced Budgie on
+# 2026-12-12.
 # It does not use Home Manager, so it never collides with the files that
 # sway.nix writes to ~/.config. All config files live in /etc/xdg.
 {
@@ -120,13 +121,20 @@ in {
   # PAM service, and the labwc session file. Xwayland stays on for Steam.
   programs.labwc.enable = true;
 
-  # Makes labwc-session.target visible to systemd when Budgie is gone.
+  # Makes labwc-session.target visible to systemd. The autostart starts it.
   systemd.packages = [pkgs.labwc];
 
   # The network applet runs as a systemd user service in graphical-session.target.
-  # It shows in the tray of waybar. The Budgie module also sets this option to
-  # true. Both values are equal, so the modules do not conflict.
+  # It shows in the tray of waybar. The host config enables NetworkManager.
   programs.nm-applet.enable = true;
+
+  # PipeWire loads its X11 bell module when DISPLAY is set. labwc sets DISPLAY,
+  # so the module connected to Xwayland and kept it running all the time.
+  # Without the module, Xwayland starts only for X11 apps (Steam) and stops
+  # 10 seconds after the last one exits. This applies to all sessions.
+  services.pipewire.extraConfig.pipewire."90-no-x11-bell" = {
+    "context.properties"."module.x11.bell" = false;
+  };
 
   # Only the programs that you call by name in a terminal. The session
   # programs use store paths.
@@ -194,7 +202,7 @@ in {
   '';
 
   # WORKAROUND: GTK3 on Wayland has no primary monitor. A GTK3 panel or popup
-  # lands on the monitor at position 0,0. Budgie needed this. Waybar is pinned
+  # lands on the monitor at position 0,0. The Budgie panel needed this. Waybar is pinned
   # to DP-2 (see waybar.json), so the panel does not need it. The popups of
   # other GTK3 programs still follow the monitor at 0,0. The script puts the
   # LG DP-2 at 0,0 and the Samsung HDMI-A-1 at x=-1920. The left-right order of
