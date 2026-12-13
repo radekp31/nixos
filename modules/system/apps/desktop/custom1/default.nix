@@ -875,7 +875,11 @@ in {
     # WORKAROUND: gtklock 4.0.0 crashes when the focused monitor goes away
     # last, for example at resume. Upstream fixed it in v5. The powerbar
     # module is 4.0.0, so this adds only the fix. Remove this when nixpkgs
-    # has gtklock 5.
+    # has gtklock 5. gtklock 4.0.0 also applies monitor-priority only at start.
+    # After a resume, the first monitor that comes back takes the card. The
+    # second patch listens to the monitors-changed signal. GDK sends it after
+    # it sets the name of a new monitor. The patch gives the card to the
+    # priority monitor then.
     package = pkgs.gtklock.overrideAttrs (old: {
       patches =
         (old.patches or [])
@@ -884,6 +888,7 @@ in {
             url = "https://github.com/jovanlanik/gtklock/commit/ae43dc2df2.patch";
             hash = "sha256-Bv+YURLoWdL1VmyzqNU46dbmD06CWtQJ00mAKd3juxs=";
           })
+          ./gtklock-priority-on-hotplug.patch
         ];
     });
     modules = [pkgs.gtklock-powerbar-module];

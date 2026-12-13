@@ -154,9 +154,13 @@ so all other labwc defaults stay.
 - **gtklock patch.** gtklock 4.0.0 reads a freed window in
   `monitors_removed`. At resume NVIDIA removes both monitors, so gtklock
   crashed and the screen stayed locked. The package adds the upstream commit
-  `ae43dc2df2`. Remove the patch when nixpkgs has gtklock 5. **Suboptimal:**
-  with the patch, after the monitors come back, the card can show on the first
-  monitor that comes back and not always on DP-2. Input still works.
+  `ae43dc2df2`. Remove the patch when nixpkgs has gtklock 5. A second patch,
+  `gtklock-priority-on-hotplug.patch`, moves the card back to DP-2. gtklock
+  4.0.0 applies `monitor-priority` only at start, so the first monitor that
+  came back kept the card. GDK sets the name of a new monitor after the
+  monitor-added signal and then sends monitors-changed. The patch listens to
+  monitors-changed and gives the card to the priority monitor. With several
+  priority monitors, it picks the first one by display index.
 - **Console palette.** tuigreet can use only the 16 console colors. The
   palette applies to all text consoles and needs a reboot.
 
@@ -205,8 +209,10 @@ idle RAM.
 root. It builds the config, runs the three info scripts, and checks the rows,
 the run time and the line width. It prints `PASS` at the end.
 
-`check-lock-hotplug.sh` tests the gtklock patch. Run
+`check-lock-hotplug.sh` tests the two gtklock patches. Run
 `bash modules/system/apps/desktop/custom1/check-lock-hotplug.sh` from the repo
 root in a Wayland session. It starts a nested labwc with two outputs, turns
-the outputs off and on, and checks that gtklock survives. The nested window
-shows for about 5 s. It prints `PASS` at the end.
+the outputs off, turns them on one at a time, and checks that gtklock survives
+and that the card shows on WL-2, the priority monitor. It takes a screenshot of
+each output and compares the red area. The nested window shows for about 6 s.
+It prints `PASS` at the end.
