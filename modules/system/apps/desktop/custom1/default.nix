@@ -113,8 +113,10 @@
         END {for (i = 1; i <= n; i++) printf "%-12s%.60s\n", order[i], v[order[i]] "  " m[order[i]]}'
   '';
 
-  # The network list. It shows the connectivity, then each connected device
-  # except loopback, then Bluetooth. multi prints one value on each row. It
+  # The network list. It shows the connectivity, then each ethernet or wifi
+  # device in any state, then each other connected device, then Bluetooth.
+  # Loopback never shows. A device with the cable out shows its state, for
+  # example unavailable, and none for the address, the gateway and the DNS. multi prints one value on each row. It
   # prints none for no value, so a missing gateway or DNS never shows an
   # empty row. The label field has 13 characters, because the label
   # Connectivity has 12. nmcli runs without escapes (-e no), so the IPv6
@@ -126,13 +128,16 @@
     row Connectivity "$(${t2} ${nmcli} networking connectivity 2>/dev/null || echo n/a)"
 
     ${t2} ${nmcli} -t -e no -f DEVICE,TYPE,STATE device | while IFS=: read -r dev type state; do
-      case $state in connected*) ;; *) continue ;; esac
       [ "$type" != loopback ] || continue
+      case $type in
+        ethernet | wifi) ;;
+        *) case $state in connected*) ;; *) continue ;; esac ;;
+      esac
       show=$(${t2} ${nmcli} -t -e no \
         -f GENERAL.CONNECTION,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS,IP6.ADDRESS,IP6.GATEWAY,IP6.DNS \
         device show "$dev")
       get() { printf '%s\n' "$show" | ${pkgs.gawk}/bin/awk -F: -v k="$1" '$1 == k || index($1, k "[") == 1 {sub(/^[^:]*:/, ""); print}'; }
-      row Interface "$dev ($type)"
+      row Interface "$dev ($type, $state)"
       get GENERAL.CONNECTION | multi Connection
       get IP4.ADDRESS | multi IPv4
       get IP6.ADDRESS | multi IPv6
