@@ -19,6 +19,151 @@
       END {printf "%.2fG\n", (t-f-b-c-r)/1048576}' /proc/meminfo
   '';
 
+  # The status lists. A click on a waybar item runs an info script and pipes
+  # the lines to listMenu. The lists are read-only. They use no daemon, so the
+  # idle cost is 0 MB. No script needs root.
+  # A call that can hang runs under t2. That covers nvidia-smi after a
+  # driver failure, bluetoothctl while bluetooth.service is down, sensors,
+  # nmcli, systemctl and df. A failed call gives n/a or none. No script uses
+  # set -e, so one failure never hides the other rows.
+  t2 = "${pkgs.coreutils}/bin/timeout 2";
+  nmcli = "${config.networking.networkmanager.package}/bin/nmcli";
+  systemctl = "${config.systemd.package}/bin/systemctl";
+  bluetoothctl = "${config.hardware.bluetooth.package}/bin/bluetoothctl";
+  nvidiaSmi = "${config.hardware.nvidia.package.bin}/bin/nvidia-smi";
+
+  # Shows the lines from stdin in fuzzel. fuzzel needs a line count, so the
+  # window fits the list: at least 1 line, at most 20. The selection is not
+  # used, so Enter and Escape both close the list.
+  listMenu = pkgs.writeShellScript "list-menu" ''
+    items=$(${pkgs.coreutils}/bin/cat)
+    n=$(printf '%s\n' "$items" | ${pkgs.coreutils}/bin/wc -l)
+    [ "$n" -ge 1 ] || n=1
+    [ "$n" -le 20 ] || n=20
+    printf '%s\n' "$items" \
+      | ${pkgs.fuzzel}/bin/fuzzel --dmenu --config=/etc/xdg/custom1/fuzzel.ini --width 72 --lines "$n" --prompt "$1" \
+      > /dev/null
+  '';
+
+  # The system list: uptime, load, CPU, GPU, memory, failed units and the five
+  # biggest processes. The CPU use needs two samples of /proc/stat, so the
+  # script waits 0.3 s. The RAM row uses the same htop formula as ramScript.
+  # One nvidia-smi call gives the GPU and the VRAM rows. Each row has a label
+  # of 12 characters. A continuation row has an empty label.
+  sysInfo = pkgs.writeShellScript "sys-info" ''
+    row() { printf '%-12s%s\n' "$1" "$2"; }
+    up=$(${pkgs.procps}/bin/uptime -p)
+    row Uptime "''${up#up }"
+    read -r l1 l5 l15 _ < /proc/loadavg
+    row Load "$l1 $l5 $l15"
+
+    read -r _ u1 n1 s1 i1 w1 q1 z1 _ < /proc/stat
+    ${pkgs.coreutils}/bin/sleep 0.3
+    read -r _ u2 n2 s2 i2 w2 q2 z2 _ < /proc/stat
+    total=$(( u2 + n2 + s2 + i2 + w2 + q2 + z2 - u1 - n1 - s1 - i1 - w1 - q1 - z1 ))
+    idle=$(( i2 + w2 - i1 - w1 ))
+    cpu=$(( total > 0 ? 100 * (total - idle) / total : 0 ))
+    temp=$(${t2} ${pkgs.lm_sensors}/bin/sensors -u k10temp-pci-00c3 \
+      | ${pkgs.gawk}/bin/awk '/^Tctl:/ {f=1} f && /temp1_input/ {printf "%.0f", $2; exit}')
+    row CPU "$cpu%  ''${temp:-n/a}''${temp:+°C}"
+
+    gpu=$(${t2} ${nvidiaSmi} --query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total \
+      --format=csv,noheader,nounits \
+      | ${pkgs.gawk}/bin/awk -F', ' 'NF == 5 {
+          printf "%-12s%s  %s%%  %.0f°C\n%-12s%s / %s MiB\n", "GPU", $1, $2, $3, "VRAM", $4, $5}')
+    if [ -n "$gpu" ]; then
+      printf '%s\n' "$gpu"
+    else
+      row GPU n/a
+      row VRAM n/a
+    fi
+
+    ${pkgs.gawk}/bin/awk '
+      /^MemTotal:/ {t=$2} /^MemFree:/ {f=$2} /^Buffers:/ {b=$2}
+      /^Cached:/ {c=$2} /^SReclaimable:/ {r=$2}
+      /^SwapTotal:/ {st=$2} /^SwapFree:/ {sf=$2}
+      END {
+        printf "%-12s%.2f / %.2f GiB\n", "RAM", (t-f-b-c-r)/1048576, t/1048576
+        printf "%-12s%s\n", "Swap", (st ? sprintf("%.2f / %.2f GiB", (st-sf)/1048576, st/1048576) : "none")
+      }' /proc/meminfo
+
+    failed=$({
+      ${t2} ${systemctl} --failed -o json | ${pkgs.jq}/bin/jq -r '.[].unit'
+      ${t2} ${systemctl} --user --failed -o json | ${pkgs.jq}/bin/jq -r '"user:" + .[].unit'
+    } 2>/dev/null)
+    printf '%s\n' "''${failed:-none}" | ${pkgs.gawk}/bin/awk '{printf "%-12s%.60s\n", (NR == 1 ? "Failed" : ""), $0}'
+
+    ${pkgs.procps}/bin/ps -eo rss=,comm= --sort=-rss | ${pkgs.coreutils}/bin/head -n 5 \
+      | ${pkgs.gawk}/bin/awk '{kb=$1; $1=""; sub(/^ +/, "")
+          printf "%-12s%-20.20s %6.2f GiB\n", (NR == 1 ? "Top RAM" : ""), $0, kb/1048576}'
+  '';
+
+  # The storage list. btrfs shows one device for many subvolume mounts, so
+  # the script groups the mounts by device: one row for each device. The
+  # values of all mounts of a device are the same. The row is cut at 72
+  # characters, the width of the fuzzel window.
+  diskInfo = pkgs.writeShellScript "disk-info" ''
+    ${t2} ${pkgs.coreutils}/bin/df -h -x tmpfs -x devtmpfs -x efivarfs -x overlay -x squashfs -x ramfs \
+      --output=source,used,size,pcent,target \
+      | ${pkgs.gawk}/bin/awk 'NR > 1 {
+          k = split($1, a, "/"); d = a[k]
+          if (d in v) m[d] = m[d] " " $5
+          else {order[++n] = d; v[d] = $2 " / " $3 "  " $4; m[d] = $5}
+        }
+        END {for (i = 1; i <= n; i++) printf "%-12s%.60s\n", order[i], v[order[i]] "  " m[order[i]]}'
+  '';
+
+  # The network list. It shows the connectivity, then each connected device
+  # except loopback, then Bluetooth. multi prints one value on each row. It
+  # prints none for no value, so a missing gateway or DNS never shows an
+  # empty row. The label field has 13 characters, because the label
+  # Connectivity has 12. nmcli runs without escapes (-e no), so the IPv6
+  # colons stay.
+  netInfo = pkgs.writeShellScript "net-info" ''
+    multi() { ${pkgs.gawk}/bin/awk -v l="$1" 'NF {printf "%-13s%s\n", (n++ ? "" : l), $0} END {if (!n) printf "%-13s%s\n", l, "none"}'; }
+    row() { printf '%s\n' "$2" | multi "$1"; }
+
+    row Connectivity "$(${t2} ${nmcli} networking connectivity 2>/dev/null || echo n/a)"
+
+    ${t2} ${nmcli} -t -e no -f DEVICE,TYPE,STATE device | while IFS=: read -r dev type state; do
+      case $state in connected*) ;; *) continue ;; esac
+      [ "$type" != loopback ] || continue
+      show=$(${t2} ${nmcli} -t -e no \
+        -f GENERAL.CONNECTION,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS,IP6.ADDRESS,IP6.GATEWAY,IP6.DNS \
+        device show "$dev")
+      get() { printf '%s\n' "$show" | ${pkgs.gawk}/bin/awk -F: -v k="$1" '$1 == k || index($1, k "[") == 1 {sub(/^[^:]*:/, ""); print}'; }
+      row Interface "$dev ($type)"
+      get GENERAL.CONNECTION | multi Connection
+      get IP4.ADDRESS | multi IPv4
+      get IP6.ADDRESS | multi IPv6
+      { get IP4.GATEWAY; get IP6.GATEWAY; } | multi Gateway
+      { get IP4.DNS; get IP6.DNS; } | multi DNS
+
+      speed=$(${pkgs.coreutils}/bin/cat "/sys/class/net/$dev/speed" 2>/dev/null)
+      [ "$speed" -gt 0 ] 2>/dev/null || speed=
+      row Speed "''${speed:+$speed Mb/s}"
+      rx=$(${pkgs.coreutils}/bin/cat "/sys/class/net/$dev/statistics/rx_bytes" 2>/dev/null)
+      tx=$(${pkgs.coreutils}/bin/cat "/sys/class/net/$dev/statistics/tx_bytes" 2>/dev/null)
+      if [ -n "$rx" ] && [ -n "$tx" ]; then
+        row Traffic "down $(${pkgs.coreutils}/bin/numfmt --to=iec "$rx")  up $(${pkgs.coreutils}/bin/numfmt --to=iec "$tx")"
+      else
+        row Traffic ""
+      fi
+    done
+
+    case $(${t2} ${bluetoothctl} show 2>/dev/null | ${pkgs.gawk}/bin/awk '/Powered:/ {print $2}') in
+      yes) bt=on ;;
+      no) bt=off ;;
+      *) bt=n/a ;;
+    esac
+    row Bluetooth "$bt"
+    if [ "$bt" != n/a ]; then
+      devs=$(${t2} ${bluetoothctl} devices Connected 2>/dev/null \
+        | ${pkgs.gawk}/bin/awk '{$1 = ""; $2 = ""; sub(/^ +/, ""); print}')
+      row Device "''${devs:-none connected}"
+    fi
+  '';
+
   # The key bind, the idle timer, and the sleep hook use the same lock command.
   # WORKAROUND: gtklock -d forks before the lock is active, so a suspend can
   # start before the screen is locked. gtklock runs the -L command after the
@@ -244,6 +389,17 @@
   # have no \u escape, so fromJSON makes the characters.
   bell = builtins.fromJSON ''""'';
   bellSlash = builtins.fromJSON ''""'';
+
+  # The Nerd Font Material Design icons of the status items. These code points
+  # are above U+FFFF, so the JSON string holds a surrogate pair.
+  iconMemory = builtins.fromJSON ''"\uDB80\uDF5B"'';
+  iconDisk = builtins.fromJSON ''"\uDB80\uDECA"'';
+  iconEthernet = builtins.fromJSON ''"\uDB80\uDE00"'';
+  iconWifi = builtins.fromJSON ''"\uDB81\uDDA9"'';
+  iconNoNetwork = builtins.fromJSON ''"\uDB80\uDF18"'';
+  iconBtOn = builtins.fromJSON ''"\uDB80\uDCAF"'';
+  iconBtOff = builtins.fromJSON ''"\uDB80\uDCB2"'';
+  iconBtConnected = builtins.fromJSON ''"\uDB80\uDCB1"'';
 
   # The bell on waybar. It shows a crossed bell when do-not-disturb is on.
   # waybar runs it at start and on signal 8, so it needs no poll.
@@ -559,7 +715,7 @@ in {
     height = 48;
     modules-left = ["custom/launcher" "wlr/taskbar"];
     modules-center = ["clock"];
-    modules-right = ["tray" "custom/notification" "pulseaudio" "network" "custom/ram" "custom/power"];
+    modules-right = ["tray" "custom/sys" "disk" "network" "bluetooth" "pulseaudio" "custom/notification" "custom/power"];
 
     "wlr/taskbar" = {
       on-click = "activate";
@@ -602,15 +758,37 @@ in {
       on-click = "GTK_THEME=labCombine-xbm ${pkgs.gsimplecal}/bin/gsimplecal";
     };
     pulseaudio.on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
-    network = {
-      format-wifi = "WIFI: {essid}";
-      format-disconnected = "OFFLINE";
-    };
-    "custom/ram" = {
+    # A click on one of the next four items opens a read-only list in fuzzel.
+    # The bluetooth item opens the network list, which ends with Bluetooth.
+    "custom/sys" = {
       exec = "${ramScript}";
       interval = 2;
-      format = "RAM: {}";
+      format = "${iconMemory} {}";
       tooltip = false;
+      on-click = "${sysInfo} | ${listMenu} 'System: '";
+    };
+    disk = {
+      path = "/";
+      interval = 30;
+      format = "${iconDisk} {percentage_used}%";
+      states.warning = 90;
+      tooltip = false;
+      on-click = "${diskInfo} | ${listMenu} 'Storage: '";
+    };
+    network = {
+      format-ethernet = iconEthernet;
+      format-wifi = "${iconWifi} {essid}";
+      format-disconnected = iconNoNetwork;
+      tooltip = false;
+      on-click = "${netInfo} | ${listMenu} 'Network: '";
+    };
+    bluetooth = {
+      format-on = iconBtOn;
+      format-off = iconBtOff;
+      format-disabled = iconBtOff;
+      format-connected = iconBtConnected;
+      tooltip = false;
+      on-click = "${netInfo} | ${listMenu} 'Network: '";
     };
   };
 
