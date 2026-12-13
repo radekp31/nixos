@@ -151,6 +151,11 @@ so all other labwc defaults stay.
   gtklock with `-L`. gtklock runs that command after the lock is active, and
   the script exits then. swayidle and the key bind wait for the lock, as they
   did with `swaylock -f`.
+- **gtklock patch.** gtklock 4.0.0 reads a freed window in
+  `monitors_removed`. At resume NVIDIA removes both monitors, so gtklock
+  crashed and the screen stayed locked. The package adds the upstream commit
+  `ae43dc2df2`. Remove the patch when nixpkgs has gtklock 5. Then the card
+  can move to the first monitor that comes back.
 - **Console palette.** tuigreet can use only the 16 console colors. The
   palette applies to all text consoles and needs a reboot.
 
@@ -168,13 +173,14 @@ Sorted by priority. The cost is the idle RAM.
 
 ### 2. Clean-up and polish
 
-| Item                     | Recommendation                                                                                                         |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Right-click desktop menu | It shows the labwc default menu. Write a short `menu.xml`, or remove the binding.                                      |
-| Super+Up and Super+Down  | Open decision. Windows-style Maximize and UnMaximize replace the half-screen snap.                                     |
-| Clipboard history        | `cliphist` (~3 MB). Add it only if you want a history.                                                                 |
-| Budgie user data         | Run `rm -r ~/.config/budgie-desktop`, `dconf reset -f /com/solus-project/` and `dconf reset -f /org/buddiesofbudgie/`. |
-| Measure idle RAM again   | After the next reboot. Update the table in Goal.                                                                       |
+| Item                                       | Recommendation                                                                                                                         |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Right-click desktop menu                   | It shows the labwc default menu. Write a short `menu.xml`, or remove the binding.                                                      |
+| Super+Up and Super+Down                    | Open decision. Windows-style Maximize and UnMaximize replace the half-screen snap.                                                     |
+| Clipboard history                          | `cliphist` (~3 MB). Add it only if you want a history.                                                                                 |
+| Budgie user data                           | Run `rm -r ~/.config/budgie-desktop`, `dconf reset -f /com/solus-project/` and `dconf reset -f /org/buddiesofbudgie/`.                 |
+| Lock screen drops keys after the idle hide | Open fault, parked on 2026-12-13. Not reproduced in nested labwc. Next step: a short lock test, then a keyboard log with no key codes. |
+| Measure idle RAM again                     | After the next reboot. Update the table in Goal.                                                                                       |
 
 Recommended next step: reboot (or log out and in). Test the lock screen,
 the volume keys, the Bluetooth icon, the Print key, Suspend and the icons.
@@ -186,3 +192,9 @@ Then measure the idle RAM.
 `bash modules/system/apps/desktop/custom1/check-status.sh` from the repo
 root. It builds the config, runs the three info scripts, and checks the rows,
 the run time and the line width. It prints `PASS` at the end.
+
+`check-lock-hotplug.sh` tests the gtklock patch. Run
+`bash modules/system/apps/desktop/custom1/check-lock-hotplug.sh` from the repo
+root in a Wayland session. It starts a nested labwc with two outputs, turns
+the outputs off and on, and checks that gtklock survives. The nested window
+shows for about 5 s. It prints `PASS` at the end.

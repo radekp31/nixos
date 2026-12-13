@@ -869,6 +869,20 @@ in {
   # without input. The colors come from the labCombine-xbm theme.
   programs.gtklock = {
     enable = true;
+    # WORKAROUND: gtklock 4.0.0 crashes when the focused monitor goes away
+    # last, for example at resume. Upstream fixed it in v5. The powerbar
+    # module is 4.0.0, so this adds only the fix. Remove this when nixpkgs
+    # has gtklock 5.
+    package = pkgs.gtklock.overrideAttrs (old: {
+      patches =
+        (old.patches or [])
+        ++ [
+          (pkgs.fetchpatch {
+            url = "https://github.com/jovanlanik/gtklock/commit/ae43dc2df2.patch";
+            hash = "sha256-Bv+YURLoWdL1VmyzqNU46dbmD06CWtQJ00mAKd3juxs=";
+          })
+        ];
+    });
     modules = [pkgs.gtklock-powerbar-module];
     config = {
       main = {
