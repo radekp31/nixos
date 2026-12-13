@@ -141,13 +141,9 @@ so all other labwc defaults stay.
   volume, a Bluetooth that is off and a disabled network are grey. A network
   without a link is red. Do not disturb shows a yellow bell. The power
   button turns red on hover. The user rejected colored icons on 2026-12-13.
-- **The fuzzel lists have an accent color.** `listMenu` takes the accent as
-  its second argument. It sets the border, the prompt, the matches and the
-  selection. The system list is magenta (`c678dd`), the storage list is
-  cyan (`56b6c2`), and the network list is green (`98c379`). The launcher,
-  the power menu and the bell menu use the blue accent (`3f8ee8`) of
-  `fuzzel.ini`. The selection text and the matches in the selection are
-  dark (`1d1f23`), because white is not readable on the light accents.
+- **All fuzzel menus use the blue theme accent.** The border, the prompt, the
+  matches and the selection use `3f8ee8` from `fuzzel.ini`, the status lists
+  too. The user chose blue over one color per list on 2026-12-13.
 - **custom1 owns greetd.** The `tuigreet` module import is commented out. Both
   together conflict on the greetd command.
 

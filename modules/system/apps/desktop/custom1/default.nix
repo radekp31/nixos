@@ -43,11 +43,6 @@
   # Shows the lines from stdin in fuzzel. fuzzel needs a line count, so the
   # window fits the list: at least 1 line, at most 20. The selection is not
   # used, so Enter and Escape both close the list.
-  # The second argument is the accent color of the list (RRGGBB). It colors the
-  # border, the prompt, the matches and the selection. The selection text and
-  # the matches in the selection are dark, because they must stay readable on
-  # the light accents: white on green has a contrast of 2 to 1, and dark text
-  # has 8 to 1. A match in the selected row is therefore not marked.
   listMenu = pkgs.writeShellScript "list-menu" ''
     items=$(${pkgs.coreutils}/bin/cat)
     n=$(printf '%s\n' "$items" | ${pkgs.coreutils}/bin/wc -l)
@@ -55,8 +50,6 @@
     [ "$n" -le 20 ] || n=20
     printf '%s\n' "$items" \
       | ${pkgs.fuzzel}/bin/fuzzel --dmenu --config=/etc/xdg/custom1/fuzzel.ini --width 72 --lines "$n" --prompt "$1" \
-        --border-color "$2ff" --prompt-color "$2ff" --match-color "$2ff" \
-        --selection-color "$2ff" --selection-text-color 1d1f23ff --selection-match-color 1d1f23ff \
       > /dev/null
   '';
 
@@ -806,7 +799,7 @@ in {
       return-type = "json";
       format = "${iconMemory} {text}";
       tooltip = false;
-      on-click = "${sysInfo} | ${listMenu} 'System: ' c678dd";
+      on-click = "${sysInfo} | ${listMenu} 'System: '";
     };
     disk = {
       path = "/";
@@ -817,7 +810,7 @@ in {
         critical = 90;
       };
       tooltip = false;
-      on-click = "${diskInfo} | ${listMenu} 'Storage: ' 56b6c2";
+      on-click = "${diskInfo} | ${listMenu} 'Storage: '";
     };
     network = {
       format-ethernet = iconEthernet;
@@ -826,7 +819,7 @@ in {
       format-linked = iconNoNetwork;
       format-disabled = iconNoNetwork;
       tooltip = false;
-      on-click = "${netInfo} | ${listMenu} 'Network: ' 98c379";
+      on-click = "${netInfo} | ${listMenu} 'Network: '";
     };
     bluetooth = {
       format-on = iconBtOn;
@@ -834,7 +827,7 @@ in {
       format-disabled = iconBtOff;
       format-connected = iconBtConnected;
       tooltip = false;
-      on-click = "${netInfo} | ${listMenu} 'Network: ' 98c379";
+      on-click = "${netInfo} | ${listMenu} 'Network: '";
     };
   };
 
@@ -869,8 +862,8 @@ in {
   # Fuzzel has no daemon. labwc starts it on demand, so the idle cost is 0 MB.
   # The colors and the flat 1 px border match the labCombine-xbm theme
   # (themerc). The border, the prompt, the match and the selection use the blue
-  # accent of the theme. The status lists use their own accent (see
-  # listMenu). The format is RRGGBBAA.
+  # accent of the theme. All fuzzel menus, the status lists too, use this blue
+  # accent. The format is RRGGBBAA.
   # With keyboard-focus=on-demand, a click on another window takes the keyboard
   # focus, and fuzzel exits. The default exclusive mode never gives it away.
   environment.etc."xdg/custom1/fuzzel.ini".text = ''
