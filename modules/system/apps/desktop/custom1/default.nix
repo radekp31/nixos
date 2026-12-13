@@ -644,12 +644,16 @@ in {
       </keyboard>
       <mouse>
         <default />
-        <!-- A left press on the desktop opened the root menu. "None" removes
-             only this default binding. The right and middle press still
-             open the menu. -->
+        <!-- A left press on the desktop opened the root menu. This binding
+             replaces that default. The right and middle press still open
+             the menu.
+             WORKAROUND: a click on the desktop does not take the keyboard
+             focus, so fuzzel does not see it as a focus loss. The binding
+             closes fuzzel by name. The fuzzel binary is not wrapped, so
+             pkill -x matches it. -->
         <context name="Root">
           <mousebind button="Left" action="Press">
-            <action name="None" />
+            <action name="Execute" command="${pkgs.procps}/bin/pkill -x fuzzel" />
           </mousebind>
         </context>
       </mouse>
@@ -842,9 +846,12 @@ in {
   # Fuzzel has no daemon. labwc starts it on demand, so the idle cost is 0 MB.
   # The colors and the flat 1 px border match the labCombine-xbm theme
   # (themerc). The format is RRGGBBAA.
+  # With keyboard-focus=on-demand, a click on another window takes the keyboard
+  # focus, and fuzzel exits. The default exclusive mode never gives it away.
   environment.etc."xdg/custom1/fuzzel.ini".text = ''
     [main]
     font=JetBrains Mono:size=12
+    keyboard-focus=on-demand
 
     [colors]
     background=1d1f23ff

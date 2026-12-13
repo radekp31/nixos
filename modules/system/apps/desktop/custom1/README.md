@@ -52,26 +52,27 @@ Close terminals and other apps first.
 
 ### Keys and mouse
 
-| Input                    | Action                                                                 |
-| ------------------------ | ---------------------------------------------------------------------- |
-| Super (release)          | Open fuzzel                                                            |
-| Super+Return             | Open foot (`footclient`)                                               |
-| Super+Escape             | Lock the screen                                                        |
-| Super+Shift+Arrow        | Move the window to the next monitor                                    |
-| Super+A                  | Maximize or restore (labwc default)                                    |
-| Super+Left/Right/Up/Down | Snap to a half of the screen (labwc default)                           |
-| Alt+Tab                  | Next window (labwc default)                                            |
-| Alt+F4                   | Close the window (labwc default)                                       |
-| Print                    | Select an area, copy the PNG to the clipboard                          |
-| Volume keys              | Raise, lower, mute with `wpctl` (5% steps, 100% maximum)               |
-| Left click on desktop    | Nothing. The right and middle click open the root menu.                |
-| Left click on the bell   | Open the notification menu (do-not-disturb and the last notifications) |
-| Right click on the bell  | Show the last notification again                                       |
-| Left click on the clock  | Open or close the calendar                                             |
-| Left click on RAM        | Open the system list (uptime, load, CPU, GPU, RAM, top processes)      |
-| Left click on the disk   | Open the storage list (one line for each file system)                  |
-| Left click on network    | Open the network list (all devices, address, gateway, DNS, Bluetooth)  |
-| Left click on Bluetooth  | Open the same network list                                             |
+| Input                       | Action                                                                 |
+| --------------------------- | ---------------------------------------------------------------------- |
+| Super (release)             | Open fuzzel                                                            |
+| Super+Return                | Open foot (`footclient`)                                               |
+| Super+Escape                | Lock the screen                                                        |
+| Super+Shift+Arrow           | Move the window to the next monitor                                    |
+| Super+A                     | Maximize or restore (labwc default)                                    |
+| Super+Left/Right/Up/Down    | Snap to a half of the screen (labwc default)                           |
+| Alt+Tab                     | Next window (labwc default)                                            |
+| Alt+F4                      | Close the window (labwc default)                                       |
+| Print                       | Select an area, copy the PNG to the clipboard                          |
+| Volume keys                 | Raise, lower, mute with `wpctl` (5% steps, 100% maximum)               |
+| Click outside a fuzzel menu | Close the menu (a window or the desktop)                               |
+| Left click on desktop       | Close fuzzel, if open. The right and middle click open the root menu.  |
+| Left click on the bell      | Open the notification menu (do-not-disturb and the last notifications) |
+| Right click on the bell     | Show the last notification again                                       |
+| Left click on the clock     | Open or close the calendar                                             |
+| Left click on RAM           | Open the system list (uptime, load, CPU, GPU, RAM, top processes)      |
+| Left click on the disk      | Open the storage list (one line for each file system)                  |
+| Left click on network       | Open the network list (all devices, address, gateway, DNS, Bluetooth)  |
+| Left click on Bluetooth     | Open the same network list                                             |
 
 The rc.xml starts the `<keyboard>` and `<mouse>` sections with `<default />`,
 so all other labwc defaults stay.
@@ -144,6 +145,11 @@ so all other labwc defaults stay.
   primary monitor in Xwayland, so Proton games offer 1440p. Without it, games
   pick HDMI-A-1 (1080p). It runs after the `wlr-randr` line in one subshell.
   Polling every 3 s is suboptimal, because Xwayland has no start event.
+- **Fuzzel closes on a click away.** The fuzzel config sets
+  `keyboard-focus=on-demand`, so a click on another window takes the keyboard
+  focus and fuzzel exits. A click on the desktop does not take the keyboard
+  focus. The Root left press in `rc.xml` runs `pkill -x fuzzel` instead. The
+  fuzzel binary is not wrapped, so `-x` matches it.
 - **Launcher logo width.** The Nerd Font logo is wider than its cell. The
   button has a larger right padding, so it does not touch the divider.
 - **Lock wrapper.** `gtklock -d` forks before the lock is active, so a
