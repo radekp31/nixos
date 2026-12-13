@@ -13,7 +13,7 @@
   # subtracts about 0.4 GB of kernel reserve that nothing uses, so the number
   # reads too high. This script uses the htop formula instead.
   # The output is JSON. The custom module has no states, so the script sets
-  # the state itself: alt picks the icon, and class gives the CSS class.
+  # the state itself: class gives the CSS class.
   # The warning starts at 75 % and the critical state at 90 %.
   ramScript = pkgs.writeShellScript "waybar-ram" ''
     ${pkgs.gawk}/bin/awk '
@@ -22,14 +22,9 @@
       END {
         p = int((t-f-b-c-r) * 100 / t + 0.5)
         s = p >= 90 ? "critical" : p >= 75 ? "warning" : "default"
-        printf "{\"text\":\"%.2fG\",\"alt\":\"%s\",\"class\":\"%s\"}\n", (t-f-b-c-r)/1048576, s, s
+        printf "{\"text\":\"%.2fG\",\"class\":\"%s\"}\n", (t-f-b-c-r)/1048576, s
       }' /proc/meminfo
   '';
-
-  # Gives a status icon a color with Pango markup. Waybar shows the markup in
-  # the format strings. A warning or critical state uses the plain icon, so
-  # the CSS color of the state applies to the icon and to the value.
-  tint = color: glyph: "<span color='${color}'>${glyph}</span>";
 
   # The status lists. A click on a waybar item runs an info script and pipes
   # the lines to listMenu. The lists are read-only. They use no daemon, so the
@@ -48,6 +43,11 @@
   # Shows the lines from stdin in fuzzel. fuzzel needs a line count, so the
   # window fits the list: at least 1 line, at most 20. The selection is not
   # used, so Enter and Escape both close the list.
+  # The second argument is the accent color of the list (RRGGBB). It colors the
+  # border, the prompt, the matches and the selection. The selection text and
+  # the matches in the selection are dark, because they must stay readable on
+  # the light accents: white on green has a contrast of 2 to 1, and dark text
+  # has 8 to 1. A match in the selected row is therefore not marked.
   listMenu = pkgs.writeShellScript "list-menu" ''
     items=$(${pkgs.coreutils}/bin/cat)
     n=$(printf '%s\n' "$items" | ${pkgs.coreutils}/bin/wc -l)
@@ -55,6 +55,8 @@
     [ "$n" -le 20 ] || n=20
     printf '%s\n' "$items" \
       | ${pkgs.fuzzel}/bin/fuzzel --dmenu --config=/etc/xdg/custom1/fuzzel.ini --width 72 --lines "$n" --prompt "$1" \
+        --border-color "$2ff" --prompt-color "$2ff" --match-color "$2ff" \
+        --selection-color "$2ff" --selection-text-color 1d1f23ff --selection-match-color 1d1f23ff \
       > /dev/null
   '';
 
@@ -430,7 +432,7 @@
   # on. waybar runs it at start and on signal 8, so it needs no poll.
   notifyState = pkgs.writeShellScript "notify-state" ''
     if ${pkgs.mako}/bin/makoctl mode | ${pkgs.gnugrep}/bin/grep -qx do-not-disturb; then
-      echo "${tint "#e5c07b" bellSlash}"
+      echo "<span color='#e5c07b'>${bellSlash}</span>"
     else
       echo '${bell}'
     fi
@@ -793,7 +795,7 @@ in {
     pulseaudio = {
       format = "{icon} {volume}%";
       format-muted = iconVolMuted;
-      format-icons.default = map (tint "#d499e8") [iconVolLow iconVolMed iconVolHigh];
+      format-icons.default = [iconVolLow iconVolMed iconVolHigh];
       on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
     };
     # A click on one of the next four items opens a read-only list in fuzzel.
@@ -802,46 +804,37 @@ in {
       exec = "${ramScript}";
       interval = 2;
       return-type = "json";
-      format = "{icon} {text}";
-      # The alt value of the script picks the icon. The warning and critical
-      # states use the plain icon.
-      format-icons = {
-        default = tint "#c678dd" iconMemory;
-        warning = iconMemory;
-        critical = iconMemory;
-      };
+      format = "${iconMemory} {text}";
       tooltip = false;
-      on-click = "${sysInfo} | ${listMenu} 'System: '";
+      on-click = "${sysInfo} | ${listMenu} 'System: ' c678dd";
     };
     disk = {
       path = "/";
       interval = 30;
-      format = "${tint "#56b6c2" iconDisk} {percentage_used}%";
-      format-warning = "${iconDisk} {percentage_used}%";
-      format-critical = "${iconDisk} {percentage_used}%";
+      format = "${iconDisk} {percentage_used}%";
       states = {
         warning = 80;
         critical = 90;
       };
       tooltip = false;
-      on-click = "${diskInfo} | ${listMenu} 'Storage: '";
+      on-click = "${diskInfo} | ${listMenu} 'Storage: ' 56b6c2";
     };
     network = {
-      format-ethernet = tint "#98c379" iconEthernet;
-      format-wifi = "${tint "#98c379" iconWifi} {essid}";
+      format-ethernet = iconEthernet;
+      format-wifi = "${iconWifi} {essid}";
       format-disconnected = iconNoNetwork;
       format-linked = iconNoNetwork;
       format-disabled = iconNoNetwork;
       tooltip = false;
-      on-click = "${netInfo} | ${listMenu} 'Network: '";
+      on-click = "${netInfo} | ${listMenu} 'Network: ' 98c379";
     };
     bluetooth = {
-      format-on = tint "#3f8ee8" iconBtOn;
+      format-on = iconBtOn;
       format-off = iconBtOff;
       format-disabled = iconBtOff;
-      format-connected = tint "#3f8ee8" iconBtConnected;
+      format-connected = iconBtConnected;
       tooltip = false;
-      on-click = "${netInfo} | ${listMenu} 'Network: '";
+      on-click = "${netInfo} | ${listMenu} 'Network: ' 98c379";
     };
   };
 
@@ -858,9 +851,9 @@ in {
     #clock, #pulseaudio, #network, #custom-sys, #disk, #bluetooth, #tray, #custom-power, #custom-launcher, #custom-notification { padding: 0 10px; }
     #custom-sys:hover, #disk:hover, #network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-notification:hover, #custom-power:hover { background: #363840; }
     #custom-power:hover { color: #f0544c; }
-    /* Only an alarm uses yellow or red. A warning or critical module takes the
-       color for the icon and the value. In the normal state only the icon has
-       a color (Pango markup in waybar.json). */
+    /* The icons are white in the normal state. Only an alarm uses yellow or
+       red. A warning or critical module takes the color for the icon and the
+       value. */
     #custom-sys.warning, #disk.warning { color: #e5c07b; }
     #custom-sys.critical, #disk.critical, #network.disconnected, #network.linked { color: #f0544c; }
     #bluetooth.off, #bluetooth.disabled, #network.disabled, #pulseaudio.muted { color: #888888; }
@@ -875,7 +868,9 @@ in {
 
   # Fuzzel has no daemon. labwc starts it on demand, so the idle cost is 0 MB.
   # The colors and the flat 1 px border match the labCombine-xbm theme
-  # (themerc). The format is RRGGBBAA.
+  # (themerc). The border, the prompt, the match and the selection use the blue
+  # accent of the theme. The status lists use their own accent (see
+  # listMenu). The format is RRGGBBAA.
   # With keyboard-focus=on-demand, a click on another window takes the keyboard
   # focus, and fuzzel exits. The default exclusive mode never gives it away.
   environment.etc."xdg/custom1/fuzzel.ini".text = ''
@@ -887,7 +882,7 @@ in {
     background=1d1f23ff
     text=ddddddff
     message=ddddddff
-    prompt=ccccccff
+    prompt=3f8ee8ff
     placeholder=bbbbbbff
     input=ddddddff
     match=3f8ee8ff
@@ -895,7 +890,7 @@ in {
     selection-text=1d1f23ff
     selection-match=f5f5f0ff
     counter=bbbbbbff
-    border=363840ff
+    border=3f8ee8ff
 
     [border]
     width=1

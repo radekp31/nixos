@@ -132,17 +132,22 @@ so all other labwc defaults stay.
   `n/a`.
 - **The bar and mako use the labCombine-xbm colors.** The icons are the
   Material Design icons of the Nerd Font.
-- **The status icons have a color, and only an alarm uses yellow or red.**
-  In the normal state only the icon has a color. The value keeps the bar
-  text color. RAM is magenta, the disk is cyan, ethernet and wifi are green,
-  Bluetooth is blue, and the volume is light magenta. Yellow means warning
-  and red means critical. Then the icon and the value take the state color.
-  RAM warns at 75 % and is critical at 90 %. The disk warns at 80 % and is
-  critical at 90 %. The `custom/sys` module has no states in waybar, so
-  `ramScript` prints JSON with `alt` and `class` for the state. A muted
+- **The status icons are white, and only an alarm uses yellow or red.** The
+  icon and the value keep the bar text color in the normal state. Yellow
+  means warning and red means critical. Then the icon and the value take the
+  state color. RAM warns at 75 % and is critical at 90 %. The disk warns at
+  80 % and is critical at 90 %. The `custom/sys` module has no states in
+  waybar, so `ramScript` prints JSON with a `class` for the state. A muted
   volume, a Bluetooth that is off and a disabled network are grey. A network
   without a link is red. Do not disturb shows a yellow bell. The power
-  button turns red on hover.
+  button turns red on hover. The user rejected colored icons on 2026-12-13.
+- **The fuzzel lists have an accent color.** `listMenu` takes the accent as
+  its second argument. It sets the border, the prompt, the matches and the
+  selection. The system list is magenta (`c678dd`), the storage list is
+  cyan (`56b6c2`), and the network list is green (`98c379`). The launcher,
+  the power menu and the bell menu use the blue accent (`3f8ee8`) of
+  `fuzzel.ini`. The selection text and the matches in the selection are
+  dark (`1d1f23`), because white is not readable on the light accents.
 - **custom1 owns greetd.** The `tuigreet` module import is commented out. Both
   together conflict on the greetd command.
 
