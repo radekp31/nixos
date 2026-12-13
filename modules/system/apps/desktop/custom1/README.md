@@ -23,8 +23,9 @@ desktop has little room.
 | ---------- | -------- | ---------------------------------------------------------------------------------------- |
 | 2026-12-12 | ~730 MB  | Budgie still imported, Xwayland kept alive by PipeWire                                   |
 | 2026-12-12 | not yet  | Budgie off, PipeWire X11 bell off. Expected 670-700 MB, wallpaper added (+20-25 MB est.) |
+| 2026-12-13 | not yet  | nm-applet removed, expected about 8 MB less                                              |
 
-Measure 1 minute after login. Use the **RAM:** value on the bar. It uses the
+Measure 1 minute after login. Use the memory value on the bar (the chip icon). It uses the
 htop formula: `MemTotal - MemFree - Buffers - Cached - SReclaimable`.
 Close terminals and other apps first.
 
@@ -43,10 +44,10 @@ Close terminals and other apps first.
 | Lock and idle       | gtklock + powerbar module, swayidle, wlopm           | `/etc/xdg/gtklock/config.ini`                                 | 0 MB                 |
 | Background          | swaybg, NixOS wallpaper (same as the lock screen)    | autostart                                                     | ~20-25 MB (estimate) |
 | Polkit agent        | polkit_gnome                                         | autostart                                                     | ~6 MB                |
-| Network applet      | nm-applet                                            | systemd user service                                          | ~8 MB                |
-| Bluetooth applet    | blueman-applet                                       | autostart                                                     | ~15 MB               |
+| Bluetooth applet    | blueman-applet (pairing agent, no tray icon)         | autostart, dconf default                                      | ~15 MB               |
 | Calendar            | gsimplecal, opened by a click on the clock           | `waybar.json`, `rc.xml` window rule                           | 0 MB                 |
 | Notification button | waybar `custom/notification`, fuzzel menu, `makoctl` | `waybar.json`, `notifyMenu` script, `mako.conf`               | 0 MB                 |
+| Status lists        | waybar `custom/sys`, `disk`, `network`, `bluetooth`  | `listMenu` and the three info scripts                         | 0 MB                 |
 | Monitor GUI         | wdisplays, started by hand                           | `systemPackages`                                              | 0 MB                 |
 
 ### Keys and mouse
@@ -67,6 +68,10 @@ Close terminals and other apps first.
 | Left click on the bell   | Open the notification menu (do-not-disturb and the last notifications) |
 | Right click on the bell  | Show the last notification again                                       |
 | Left click on the clock  | Open or close the calendar                                             |
+| Left click on RAM        | Open the system list (uptime, load, CPU, GPU, RAM, top processes)      |
+| Left click on the disk   | Open the storage list (one line for each file system)                  |
+| Left click on network    | Open the network list (all devices, address, gateway, DNS, Bluetooth)  |
+| Left click on Bluetooth  | Open the same network list                                             |
 
 The rc.xml starts the `<keyboard>` and `<mouse>` sections with `<default />`,
 so all other labwc defaults stay.
@@ -113,6 +118,19 @@ so all other labwc defaults stay.
 - **The calendar has its own GTK3 theme.** The waybar click sets
   `GTK_THEME=labCombine-xbm` for gsimplecal only. The theme is a GTK3 folder
   inside the labCombine-xbm folder. Other GTK apps keep Adwaita.
+- **nm-applet is removed.** It showed an old icon and used about 8 MB. The
+  network item of waybar shows the state. A click opens the network list.
+  Use `nmcli` or `nmtui` to join a network.
+- **blueman-applet stays, without a tray icon.** It is the Bluetooth pairing
+  agent, so a device cannot pair without it (user choice A, 2026-12-13). The
+  dconf default `org/blueman/general/plugin-list = ["!StatusNotifierItem"]`
+  turns off the tray icon. It has no lock, so the blueman GUI can change it.
+- **The status lists run only on a click.** Each list is a script that
+  `listMenu` shows in fuzzel. No daemon runs, so the idle cost is 0 MB. Every
+  external call that can hang runs under `timeout 2`. A failed call shows
+  `n/a`.
+- **The bar and mako use the labCombine-xbm colors.** The icons are the
+  Material Design icons of the Nerd Font.
 - **custom1 owns greetd.** The `tuigreet` module import is commented out. Both
   together conflict on the greetd command.
 
@@ -161,3 +179,10 @@ Sorted by priority. The cost is the idle RAM.
 Recommended next step: reboot (or log out and in). Test the lock screen,
 the volume keys, the Bluetooth icon, the Print key, Suspend and the icons.
 Then measure the idle RAM.
+
+## Checks
+
+`check-status.sh` tests the status lists on the running host. Run
+`bash modules/system/apps/desktop/custom1/check-status.sh` from the repo
+root. It builds the config, runs the three info scripts, and checks the rows,
+the run time and the line width. It prints `PASS` at the end.

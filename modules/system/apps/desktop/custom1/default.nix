@@ -390,10 +390,12 @@
     esac
   '';
 
-  # The Nerd Font bell (U+F0F3) and the crossed bell (U+F1F6). Nix strings
-  # have no \u escape, so fromJSON makes the characters.
-  bell = builtins.fromJSON ''""'';
-  bellSlash = builtins.fromJSON ''""'';
+  # The Material Design bell (U+F009A) and the crossed bell (U+F009B) of the
+  # Nerd Font. Nix strings have no \u escape, so fromJSON makes the
+  # characters. These code points are above U+FFFF, so the JSON string holds
+  # a surrogate pair.
+  bell = builtins.fromJSON ''"\uDB80\uDC9A"'';
+  bellSlash = builtins.fromJSON ''"\uDB80\uDC9B"'';
 
   # The Nerd Font Material Design icons of the status items. These code points
   # are above U+FFFF, so the JSON string holds a surrogate pair.
@@ -405,6 +407,11 @@
   iconBtOn = builtins.fromJSON ''"\uDB80\uDCAF"'';
   iconBtOff = builtins.fromJSON ''"\uDB80\uDCB2"'';
   iconBtConnected = builtins.fromJSON ''"\uDB80\uDCB1"'';
+  iconPower = builtins.fromJSON ''"\uDB81\uDC25"'';
+  iconVolLow = builtins.fromJSON ''"\uDB81\uDD7F"'';
+  iconVolMed = builtins.fromJSON ''"\uDB81\uDD80"'';
+  iconVolHigh = builtins.fromJSON ''"\uDB81\uDD7E"'';
+  iconVolMuted = builtins.fromJSON ''"\uDB81\uDF5F"'';
 
   # The bell on waybar. It shows a crossed bell when do-not-disturb is on.
   # waybar runs it at start and on signal 8, so it needs no poll.
@@ -523,10 +530,6 @@ in {
   # Makes labwc-session.target visible to systemd. The autostart starts it.
   systemd.packages = [pkgs.labwc];
 
-  # The network applet runs as a systemd user service in graphical-session.target.
-  # It shows in the tray of waybar. The host config enables NetworkManager.
-  programs.nm-applet.enable = true;
-
   # PipeWire loads its X11 bell module when DISPLAY is set. labwc sets DISPLAY,
   # so the module connected to Xwayland and kept it running all the time.
   # Without the module, Xwayland starts only for X11 apps (Steam) and stops
@@ -550,6 +553,11 @@ in {
   # The user dconf database names the icon theme and the cursor theme
   # Qogir-Dark, and that theme is gone. A system default cannot override a
   # user value, but a lock can. Trade-off: a GUI cannot change these two keys.
+  #
+  # The second entry hides the tray icon of blueman-applet. The applet stays
+  # in the autostart, because it is the pairing agent. The StatusNotifierItem
+  # plugin draws the old tray icon, so the "!" turns that plugin off. The user
+  # database has no plugin-list key, so a default without a lock works.
   programs.dconf.profiles.user.databases = [
     {
       settings."org/gnome/desktop/interface" = {
@@ -560,6 +568,9 @@ in {
         "/org/gnome/desktop/interface/icon-theme"
         "/org/gnome/desktop/interface/cursor-theme"
       ];
+    }
+    {
+      settings."org/blueman/general".plugin-list = ["!StatusNotifierItem"];
     }
   ];
 
@@ -669,7 +680,7 @@ in {
   # Tested on 2026-12-12: without the primary, games offered only 1080p.
   #
   # labwc-session.target binds graphical-session.target. User services that
-  # need the session start from it, for example the foot server and nm-applet.
+  # need the session start from it, for example the foot server.
   # labwc imports WAYLAND_DISPLAY into systemd before it runs this file.
   # See labwc(1).
   #
@@ -736,7 +747,7 @@ in {
       on-click = launcherCmd;
     };
     "custom/power" = {
-      format = "⏻";
+      format = iconPower;
       tooltip = false;
       on-click = "${powerMenu}";
     };
@@ -762,7 +773,12 @@ in {
       tooltip = false;
       on-click = "GTK_THEME=labCombine-xbm ${pkgs.gsimplecal}/bin/gsimplecal";
     };
-    pulseaudio.on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
+    pulseaudio = {
+      format = "{icon} {volume}%";
+      format-muted = iconVolMuted;
+      format-icons.default = [iconVolLow iconVolMed iconVolHigh];
+      on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
+    };
     # A click on one of the next four items opens a read-only list in fuzzel.
     # The bluetooth item opens the network list, which ends with Bluetooth.
     "custom/sys" = {
@@ -802,10 +818,15 @@ in {
        fontconfig fallback. "tnum" gives the digits equal width, so the clock
        and the RAM value do not move the other modules. */
     * { font-family: "Noto Sans", sans-serif; font-size: 15px; font-feature-settings: "tnum"; border: none; border-radius: 0; }
-    window#waybar { background: #111111; color: #eeeeee; }
+    /* The colors come from the labCombine-xbm theme (themerc). The top border
+       comes after the * rule, so the rule does not remove it. */
+    window#waybar { background: #1d1f23; color: #dddddd; border-top: 1px solid #363840; }
     #taskbar button { padding: 0 8px; color: #888888; }
-    #taskbar button.active { color: #ffffff; background: #333333; }
-    #clock, #pulseaudio, #network, #custom-ram, #tray, #custom-power, #custom-launcher, #custom-notification { padding: 0 10px; }
+    #taskbar button.active { color: #ffffff; background: #363840; }
+    #clock, #pulseaudio, #network, #custom-sys, #disk, #bluetooth, #tray, #custom-power, #custom-launcher, #custom-notification { padding: 0 10px; }
+    #custom-sys:hover, #disk:hover, #network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-notification:hover, #custom-power:hover { background: #363840; }
+    #disk.warning, #network.disconnected { color: #f0544c; }
+    #bluetooth.off, #bluetooth.disabled { color: #888888; }
     tooltip { background: #1d1f23; border: 1px solid #363840; }
     tooltip label { color: #dddddd; }
     #custom-power, #custom-launcher { font-size: 18px; }
@@ -931,15 +952,15 @@ in {
     '';
   };
 
-  # The colors match the dark bar of waybar. The do-not-disturb mode hides new
-  # notifications. They stay in the history.
+  # The colors match the bar of waybar and the labCombine-xbm theme. The
+  # do-not-disturb mode hides new notifications. They stay in the history.
   environment.etc."xdg/custom1/mako.conf".text = ''
     font=monospace 11
     anchor=bottom-right
     default-timeout=5000
-    background-color=#111111
-    text-color=#eeeeee
-    border-color=#333333
+    background-color=#1d1f23
+    text-color=#dddddd
+    border-color=#363840
 
     [mode=do-not-disturb]
     invisible=1
