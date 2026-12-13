@@ -1,0 +1,44 @@
+# WORKAROUND: The monitor positions follow the physical order. The Samsung
+# HDMI-A-1 is on the left at 0,0. The LG DP-2 is on the right at 1920,0.
+# X11 rejects negative positions. With HDMI-A-1 at x=-1920, xrandr --primary
+# failed with BadValue, and the X screen did not cover HDMI-A-1. Waybar is
+# pinned to DP-2 (see waybar.json), so it does not need position 0,0. The
+# connector names and the positions are specific to this desktop.
+#
+# WORKAROUND: Xwayland has no primary monitor. A game, for example a Proton
+# game, then picks monitor 0. Without a primary, this is the 1080p Samsung
+# HDMI-A-1, so the game offers no 1440p mode. The loop sets DP-2 as primary
+# in Xwayland. Xwayland starts on demand and stops 10 seconds after the last
+# X client exits. It loses the primary setting at each stop. The loop sets
+# the primary again when the Xwayland PID changes. It connects to Xwayland
+# only when the PID changes. A connection at each poll would keep Xwayland
+# alive and use RAM. Polling is suboptimal. Xwayland has no start event.
+# Tested on 2026-12-12: without the primary, games offered only 1080p.
+#
+# labwc-session.target binds graphical-session.target. User services that
+# need the session start from it, for example the foot server.
+# labwc imports WAYLAND_DISPLAY into systemd before it runs this file.
+# See labwc(1).
+#
+# labwc has no DPMS command. wlopm switches the outputs off and on.
+(
+  sleep 1
+  @wlrRandr@/bin/wlr-randr --output HDMI-A-1 --pos 0,0 --output DP-2 --pos 1920,0
+  last=
+  while sleep 3; do
+    pid=$(@procps@/bin/pgrep -x Xwayland) || continue
+    [ "$pid" = "$last" ] && continue
+    @xrandr@/bin/xrandr --output DP-2 --primary && last=$pid
+  done
+) &
+systemctl --user --no-block start labwc-session.target
+@waybar@/bin/waybar -c /etc/xdg/custom1/waybar.json -s /etc/xdg/custom1/waybar.css &
+@mako@/bin/mako --config /etc/xdg/custom1/mako.conf &
+@swaybg@/bin/swaybg -i @wallpaper@ -m fill -c '#1a1b26' &
+@swayidle@/bin/swayidle -w \
+  timeout 600 '@lockCmd@' \
+  timeout 900 '@wlopm@/bin/wlopm --off "*"' \
+  resume '@wlopm@/bin/wlopm --on "*"' \
+  before-sleep '@lockCmd@' &
+@polkit_gnome@/libexec/polkit-gnome-authentication-agent-1 &
+@blueman@/bin/blueman-applet &

@@ -1,0 +1,17 @@
+[display]
+show_time = true
+greeting = "radekp"
+align_greeting = "center"
+
+# The color names refer to the console palette in default.nix.
+[theme]
+text = "white"
+time = "gray"
+container = "black"
+border = "darkgray"
+title = "blue"
+greet = "white"
+prompt = "blue"
+input = "white"
+action = "gray"
+button = "blue"

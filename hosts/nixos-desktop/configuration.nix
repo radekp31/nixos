@@ -34,13 +34,15 @@
     # GNOME session. Unused fallback. It cannot be on together with Budgie:
     # both set NIX_GSETTINGS_OVERRIDES_DIR. GNOME needs GDM for its lock screen.
     #../../modules/system/apps/desktop/gnome
-    # Minimal sway session for AI inference. Selectable in tuigreet.
-    ../../modules/system/apps/desktop/sway
-    # Budgie session (Wayland, labwc). The main desktop. Selectable in tuigreet.
-    ../../modules/system/apps/desktop/budgie
-    # Login manager: greetd with tuigreet.
-    # The tuigreet module also sets the console font ter-v22b.
-    ../../modules/system/apps/desktop/tuigreet
+    # labwc desktop in one module. The main desktop. It also sets greetd with
+    # tuigreet and the console font ter-v22b. Selectable in tuigreet.
+    ../../modules/system/apps/desktop/custom1
+    # Budgie session (Wayland, labwc). Unused fallback since 2026-12-12; custom1
+    # replaced it. To use it again, also enable desktop/budgie.nix in Home Manager.
+    #../../modules/system/apps/desktop/budgie
+    # The custom1 module now owns greetd. Both modules together conflict on the
+    # greetd command.
+    #../../modules/system/apps/desktop/tuigreet
     ../../modules/system/apps/nix-ld
     ../../modules/system/apps/steam
     ../../modules/system/hardware/bluetooth
@@ -259,7 +261,9 @@
     nodejs-slim_latest
   ];
 
-  #networking.networkManager.enable = true;
+  # The Budgie module enabled NetworkManager until 2026-12-12. The host owns it
+  # now, so the network does not depend on the desktop module.
+  networking.networkmanager.enable = true;
   services.power-profiles-daemon.enable = true;
   services.upower.enable = true;
 

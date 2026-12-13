@@ -1,0 +1,3 @@
+# The autostart file starts labwc-session.target. This file stops it when
+# labwc exits.
+systemctl --user stop graphical-session.target

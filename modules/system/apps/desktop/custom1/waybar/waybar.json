@@ -1,0 +1,86 @@
+{
+  "layer": "top",
+  "position": "bottom",
+  "output": "DP-2",
+  "height": 48,
+  "modules-left": ["custom/launcher", "wlr/taskbar"],
+  "modules-center": ["clock"],
+  "modules-right": [
+    "tray",
+    "custom/sys",
+    "disk",
+    "network",
+    "bluetooth",
+    "pulseaudio",
+    "custom/notification",
+    "custom/power"
+  ],
+  "wlr/taskbar": {
+    "on-click": "activate",
+    "on-click-middle": "close",
+    "icon-size": 28
+  },
+  "tray": { "icon-size": 20 },
+  "custom/launcher": {
+    "format": "",
+    "tooltip": false,
+    "on-click": "@launcherCmd@"
+  },
+  "custom/power": {
+    "format": "󰐥",
+    "tooltip": false,
+    "on-click": "@powerMenu@"
+  },
+  "custom/notification": {
+    "exec": "@notifyState@",
+    "exec-on-event": false,
+    "signal": 8,
+    "tooltip": false,
+    "on-click": "@notifyMenu@",
+    "on-click-right": "@mako@/bin/makoctl restore"
+  },
+  "clock": {
+    "format": "{:%Y-%m-%d %H:%M}",
+    "tooltip": false,
+    "on-click": "GTK_THEME=labCombine-xbm @gsimplecal@/bin/gsimplecal"
+  },
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "󰝟",
+    "format-icons": { "default": ["󰕿", "󰖀", "󰕾"] },
+    "on-click": "@pavucontrol@/bin/pavucontrol"
+  },
+  "custom/sys": {
+    "exec": "@ramScript@",
+    "interval": 2,
+    "return-type": "json",
+    "format": "󰍛 {text}",
+    "tooltip": false,
+    "on-click": "@sysInfo@ | @listMenu@ 'System: '"
+  },
+  "disk": {
+    "path": "/",
+    "interval": 30,
+    "format": "󰋊 {percentage_used}%",
+    "states": { "warning": 80, "critical": 90 },
+    "tooltip": false,
+    "on-click": "@diskInfo@ | @listMenu@ 'Storage: '"
+  },
+  "network": {
+    "format-ethernet": "󰈀",
+    "format-wifi": "󰖩 {essid}",
+    "format-disconnected": "󰌘",
+    "format-linked": "󰌘",
+    "format-disabled": "󰌘",
+    "tooltip": false,
+    "on-click": "@netInfo@ | @listMenu@ 'Network: '"
+  },
+  "bluetooth": {
+    "format-on": "󰂯",
+    "format-off": "󰂲",
+    "format-disabled": "󰂲",
+    "format-connected": "󰂱",
+    "tooltip": false,
+    "on-click": "@netInfo@ | @listMenu@ 'Network: '"
+  }
+}

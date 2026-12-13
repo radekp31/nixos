@@ -1,0 +1,116 @@
+--- a/src/source.c
++++ b/src/source.c
+@@ -86,10 +86,13 @@
+ 
+ static pid_t parent = -2;
+ 
++static gboolean window_focus_in(GtkWidget *widget, GdkEvent *event, gpointer user_data);
++
+ static void monitors_added(GdkDisplay *display, GdkMonitor *monitor, gpointer user_data) {
+ 	struct Window *w = NULL;
+ 	if(window_by_monitor(monitor) == NULL) w = create_window(monitor);
+-	if(w == g_array_index(gtklock->windows, struct Window*, 0)) gtklock_focus_window(gtklock, w);
++	if(w != NULL) g_signal_connect_after(w->window, "focus-in-event", G_CALLBACK(window_focus_in), NULL);
++	if(w != NULL && gtklock->focused_window == NULL) gtklock_focus_window(gtklock, w);
+ 	module_on_output_change(gtklock);
+ }
+ 
+@@ -123,6 +126,78 @@
+ 	return FALSE;
+ }
+ 
++/* Return the window of the first monitor with a priority name. Return NULL
++ * if no such window exists. */
++static struct Window *priority_window(void) {
++	GdkScreen *screen = gdk_screen_get_default();
++	GdkDisplay *display = gdk_screen_get_display(screen);
++	for(int i = 0; i < gdk_display_get_n_monitors(display); ++i) {
++		char *name = gdk_screen_get_monitor_plug_name(screen, i);
++		gboolean priority = find_priority_monitor(name);
++		g_free(name);
++		if(!priority) continue;
++		struct Window *w = window_by_monitor(gdk_display_get_monitor(display, i));
++		if(w != NULL) return w;
++	}
++	return NULL;
++}
++
++/* Build the window of a monitor again. The compositor then gives the keyboard
++ * to another lock surface. Do this in an idle callback, because a widget must
++ * not destroy itself in its own signal handler. */
++static gboolean rebuild_window(gpointer data) {
++	GdkMonitor *monitor = data;
++	GdkDisplay *display = gdk_monitor_get_display(monitor);
++	struct Window *w = window_by_monitor(monitor);
++	if(w != NULL && gtk_window_is_active(GTK_WINDOW(w->window))) {
++		monitors_removed(display, monitor, NULL);
++		monitors_added(display, monitor, NULL);
++	}
++	g_object_unref(monitor);
++	return G_SOURCE_REMOVE;
++}
++
++/* The compositor gives the keyboard to the first lock surface that maps. It
++ * moves the keyboard only when that surface goes away. This budget is the
++ * number of rebuilds that one monitors-changed signal can start. It stops a
++ * loop if the compositor keeps the keyboard on the same window. Two rebuilds
++ * are enough for three monitors. */
++static int rebuild_budget = 2;
++
++static void check_keyboard(void) {
++	struct Window *active = NULL;
++	for(guint idx = 0; idx < gtklock->windows->len; idx++) {
++		struct Window *ctx = g_array_index(gtklock->windows, struct Window *, idx);
++		if(gtk_window_is_active(GTK_WINDOW(ctx->window))) {
++			active = ctx;
++			break;
++		}
++	}
++	if(active == NULL) return;
++	/* The card follows the keyboard. The user can type only there. */
++	if(active != gtklock->focused_window) gtklock_focus_window(gtklock, active);
++
++	/* Move the keyboard to the priority monitor. Rebuild the window that has
++	 * the keyboard. The compositor gives the keyboard to another window. */
++	struct Window *priority = priority_window();
++	if(priority != NULL && active != priority && rebuild_budget > 0) {
++		rebuild_budget--;
++		g_idle_add(rebuild_window, g_object_ref(active->monitor));
++	}
++}
++
++static gboolean window_focus_in(GtkWidget *widget, GdkEvent *event, gpointer user_data) {
++	check_keyboard();
++	return FALSE;
++}
++
++/* GDK sets the plug name of a new monitor after monitor-added and then sends
++ * monitors-changed. Only this handler resets the budget. */
++static void monitors_changed(GdkScreen *screen, gpointer user_data) {
++	rebuild_budget = 2;
++	check_keyboard();
++}
++
+ static gint compare_priority_monitors(gconstpointer first_ptr, gconstpointer second_ptr, gpointer user_data) {
+ 	const void *first = *(const void **)first_ptr;
+ 	const void *second = *(const void **)second_ptr;
+@@ -157,6 +232,7 @@
+ 	GdkDisplay *display = gdk_display_get_default();
+ 	g_signal_connect(display, "monitor-added", G_CALLBACK(monitors_added), NULL);
+ 	g_signal_connect(display, "monitor-removed", G_CALLBACK(monitors_removed), NULL);
++	g_signal_connect(gdk_screen_get_default(), "monitors-changed", G_CALLBACK(monitors_changed), NULL);
+ 
+ 	GArray *monitors = g_array_new(FALSE, TRUE, sizeof(GdkMonitor *));
+ 	GArray *priority_monitors = g_array_new(FALSE, TRUE, sizeof(GdkMonitor *));
+@@ -180,7 +256,10 @@
+ 	gpointer data = g_array_steal(priority_monitors, &len);
+ 	g_array_prepend_vals(monitors, data, len);
+ 
+-	for(guint idx = 0; idx < monitors->len; idx++) create_window(g_array_index(monitors, GdkMonitor *, idx));
++	for(guint idx = 0; idx < monitors->len; idx++) {
++		struct Window *w = create_window(g_array_index(monitors, GdkMonitor *, idx));
++		g_signal_connect_after(w->window, "focus-in-event", G_CALLBACK(window_focus_in), NULL);
++	}
+ 	if(gtklock->windows->len) gtklock_focus_window(gtklock, g_array_index(gtklock->windows, struct Window *, 0));
+ 
+ 	g_array_unref(monitors);

@@ -25,7 +25,7 @@
   ];
 
   # The foot server (foot.service) starts with graphical-session.target.
-  # Budgie does not start this target itself. The labwc autostart in
-  # desktop/budgie.nix starts it.
+  # labwc does not start this target itself. The labwc autostart in
+  # modules/system/apps/desktop/custom1 starts it.
   programs.foot.server.enable = true;
 }

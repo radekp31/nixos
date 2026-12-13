@@ -1,0 +1,43 @@
+/* GTK3 theme for gsimplecal only: Adwaita-dark with the labCombine-xbm colors. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+window,
+.background {
+  background-color: #1d1f23;
+  color: #dddddd;
+}
+window {
+  border: 1px solid #363840;
+}
+calendar,
+calendar.view {
+  background-color: #1d1f23;
+  color: #dddddd;
+  border: none;
+}
+calendar:backdrop {
+  color: #dddddd;
+}
+calendar.header {
+  border-bottom: 1px solid #363840;
+}
+calendar.highlight,
+calendar.highlight:backdrop {
+  color: #888888;
+}
+calendar.button,
+calendar.button:backdrop {
+  color: #bbbbbb;
+}
+calendar.button:hover {
+  color: #3f8ee8;
+}
+calendar:indeterminate {
+  color: #4d5066;
+}
+calendar:selected,
+calendar:selected:backdrop {
+  background-color: #3f8ee8;
+  color: #1d1f23;
+  border-radius: 0;
+}
