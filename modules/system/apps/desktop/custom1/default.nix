@@ -22,7 +22,7 @@
       END {
         p = int((t-f-b-c-r) * 100 / t + 0.5)
         s = p >= 90 ? "critical" : p >= 75 ? "warning" : "default"
-        printf "{\"text\":\"%.2fG\",\"percentage\":%d,\"alt\":\"%s\",\"class\":\"%s\"}\n", (t-f-b-c-r)/1048576, p, s, s
+        printf "{\"text\":\"%.2fG\",\"alt\":\"%s\",\"class\":\"%s\"}\n", (t-f-b-c-r)/1048576, s, s
       }' /proc/meminfo
   '';
 
