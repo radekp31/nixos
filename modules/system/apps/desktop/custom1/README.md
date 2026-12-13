@@ -172,12 +172,16 @@ so all other labwc defaults stay.
   `monitors_removed`. At resume NVIDIA removes both monitors, so gtklock
   crashed and the screen stayed locked. The package adds the upstream commit
   `ae43dc2df2`. Remove the patch when nixpkgs has gtklock 5. A second patch,
-  `gtklock-priority-on-hotplug.patch`, moves the card back to DP-2. gtklock
-  4.0.0 applies `monitor-priority` only at start, so the first monitor that
-  came back kept the card. GDK sets the name of a new monitor after the
-  monitor-added signal and then sends monitors-changed. The patch listens to
-  monitors-changed and gives the card to the priority monitor. With several
-  priority monitors, it picks the first one by display index.
+  `gtklock-priority-on-hotplug.patch`, fixes the typing at resume. labwc
+  gives the keyboard to the first lock surface that maps, and it moves the
+  keyboard only when that surface goes away. At resume the Samsung maps first
+  and the LG maps much later. The card is the only password box, so the card
+  follows the keyboard. Then gtklock builds the window of the Samsung again
+  once, so labwc gives the keyboard to DP-2. Workaround, complex: the other
+  monitor flashes black for a moment. If the move fails, the card stays where
+  the keys are, and typing works. The patch allows two rebuilds for each
+  monitors-changed signal, so it cannot loop. With several priority monitors,
+  it picks the first one by display index.
 - **Console palette.** tuigreet can use only the 16 console colors. The
   palette applies to all text consoles and needs a reboot.
 
@@ -195,14 +199,14 @@ Sorted by priority. The cost is the idle RAM.
 
 ### 2. Clean-up and polish
 
-| Item                                       | Recommendation                                                                                                                         |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Right-click desktop menu                   | It shows the labwc default menu. Write a short `menu.xml`, or remove the binding.                                                      |
-| Super+Up and Super+Down                    | Open decision. Windows-style Maximize and UnMaximize replace the half-screen snap.                                                     |
-| Clipboard history                          | `cliphist` (~3 MB). Add it only if you want a history.                                                                                 |
-| Budgie user data                           | Run `rm -r ~/.config/budgie-desktop`, `dconf reset -f /com/solus-project/` and `dconf reset -f /org/buddiesofbudgie/`.                 |
-| Lock screen drops keys after the idle hide | Open fault, parked on 2026-12-13. Not reproduced in nested labwc. Next step: a short lock test, then a keyboard log with no key codes. |
-| Measure idle RAM again                     | After the next reboot. Update the table in Goal.                                                                                       |
+| Item                                       | Recommendation                                                                                                                                                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Right-click desktop menu                   | It shows the labwc default menu. Write a short `menu.xml`, or remove the binding.                                                                                                                                                                |
+| Super+Up and Super+Down                    | Open decision. Windows-style Maximize and UnMaximize replace the half-screen snap.                                                                                                                                                               |
+| Clipboard history                          | `cliphist` (~3 MB). Add it only if you want a history.                                                                                                                                                                                           |
+| Budgie user data                           | Run `rm -r ~/.config/budgie-desktop`, `dconf reset -f /com/solus-project/` and `dconf reset -f /org/buddiesofbudgie/`.                                                                                                                           |
+| Lock screen drops keys after the idle hide | Open fault, parked on 2026-12-13. Not reproduced in headless labwc. The same cause is possible: labwc gives the keyboard to the first surface that maps. Needs a live test. Next step: a short lock test, then a keyboard log with no key codes. |
+| Measure idle RAM again                     | After the next reboot. Update the table in Goal.                                                                                                                                                                                                 |
 
 Recommended next step: run `sudo nixos-rebuild switch`, then log in again.
 Run these open live tests:
@@ -228,8 +232,11 @@ the run time and the line width. It prints `PASS` at the end.
 
 `check-lock-hotplug.sh` tests the two gtklock patches. Run
 `bash modules/system/apps/desktop/custom1/check-lock-hotplug.sh` from the repo
-root in a Wayland session. It starts a nested labwc with two outputs, turns
-the outputs off, turns them on one at a time, and checks that gtklock survives
-and that the card shows on WL-2, the priority monitor. It takes a screenshot of
-each output and compares the red area. The nested window shows for about 6 s.
-It prints `PASS` at the end.
+root. It starts labwc with the headless backend and two outputs, so it opens
+no window. It has two scenarios. In scenario `both`, the outputs go off and
+come back one at a time, HEADLESS-1 first and HEADLESS-2 (the priority
+monitor) later. In scenario `one`, only HEADLESS-1 comes back. Each scenario
+types `abc` with `wtype`. The script takes a screenshot of each output and
+measures the red card and the blue dots. In `both`, the card and the dots must
+show on HEADLESS-2 only. In `one`, they must show on HEADLESS-1. gtklock must
+survive. The script prints `PASS` at the end.

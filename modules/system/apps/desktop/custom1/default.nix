@@ -913,10 +913,10 @@ in {
     # last, for example at resume. Upstream fixed it in v5. The powerbar
     # module is 4.0.0, so this adds only the fix. Remove this when nixpkgs
     # has gtklock 5. gtklock 4.0.0 also applies monitor-priority only at start.
-    # After a resume, the first monitor that comes back takes the card. The
-    # second patch listens to the monitors-changed signal. GDK sends it after
-    # it sets the name of a new monitor. The patch gives the card to the
-    # priority monitor then.
+    # After a resume, labwc gives the keyboard to the first lock window that
+    # maps, and only the card has a password box. The second patch moves the
+    # card to the window with the keyboard. It then builds the other window
+    # again once, so labwc moves the keyboard to the priority monitor.
     package = pkgs.gtklock.overrideAttrs (old: {
       patches =
         (old.patches or [])
