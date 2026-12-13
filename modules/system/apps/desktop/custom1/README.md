@@ -154,8 +154,9 @@ so all other labwc defaults stay.
 - **gtklock patch.** gtklock 4.0.0 reads a freed window in
   `monitors_removed`. At resume NVIDIA removes both monitors, so gtklock
   crashed and the screen stayed locked. The package adds the upstream commit
-  `ae43dc2df2`. Remove the patch when nixpkgs has gtklock 5. Then the card
-  can move to the first monitor that comes back.
+  `ae43dc2df2`. Remove the patch when nixpkgs has gtklock 5. **Suboptimal:**
+  with the patch, after the monitors come back, the card can show on the first
+  monitor that comes back and not always on DP-2. Input still works.
 - **Console palette.** tuigreet can use only the 16 console colors. The
   palette applies to all text consoles and needs a reboot.
 
@@ -182,9 +183,20 @@ Sorted by priority. The cost is the idle RAM.
 | Lock screen drops keys after the idle hide | Open fault, parked on 2026-12-13. Not reproduced in nested labwc. Next step: a short lock test, then a keyboard log with no key codes. |
 | Measure idle RAM again                     | After the next reboot. Update the table in Goal.                                                                                       |
 
-Recommended next step: reboot (or log out and in). Test the lock screen,
-the volume keys, the Bluetooth icon, the Print key, Suspend and the icons.
-Then measure the idle RAM.
+Recommended next step: run `sudo nixos-rebuild switch`, then log in again.
+Run these open live tests:
+
+1. Click each bar item. Each click opens its list.
+2. Look at the tray. It shows no Bluetooth or network icon.
+   `pgrep -f blueman-applet` finds the applet. `pgrep -x Xwayland` finds
+   nothing while no X11 app is open.
+3. Run `sudo systemctl stop bluetooth`. Click the Bluetooth item. The list
+   opens in less than 3 s and shows `Bluetooth n/a`. Then run
+   `sudo systemctl start bluetooth`.
+4. Lock the screen, suspend and resume. The lock screen survives and unlocks.
+
+Then test the volume keys, the Print key and the icons. Then measure the
+idle RAM.
 
 ## Checks
 

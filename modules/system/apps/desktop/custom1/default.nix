@@ -22,11 +22,12 @@
   # The status lists. A click on a waybar item runs an info script and pipes
   # the lines to listMenu. The lists are read-only. They use no daemon, so the
   # idle cost is 0 MB. No script needs root.
-  # A call that can hang runs under t2. That covers nvidia-smi after a
+  # A call that can hang runs under t2. t2 stops the call after 2 s and kills
+  # it 1 s later if it ignores SIGTERM. That covers nvidia-smi after a
   # driver failure, bluetoothctl while bluetooth.service is down, sensors,
   # nmcli, systemctl and df. A failed call gives n/a or none. No script uses
   # set -e, so one failure never hides the other rows.
-  t2 = "${pkgs.coreutils}/bin/timeout 2";
+  t2 = "${pkgs.coreutils}/bin/timeout -k 1 2";
   nmcli = "${config.networking.networkmanager.package}/bin/nmcli";
   systemctl = "${config.systemd.package}/bin/systemctl";
   bluetoothctl = "${config.hardware.bluetooth.package}/bin/bluetoothctl";
@@ -800,6 +801,8 @@ in {
       format-ethernet = iconEthernet;
       format-wifi = "${iconWifi} {essid}";
       format-disconnected = iconNoNetwork;
+      format-linked = iconNoNetwork;
+      format-disabled = iconNoNetwork;
       tooltip = false;
       on-click = "${netInfo} | ${listMenu} 'Network: '";
     };
@@ -825,8 +828,8 @@ in {
     #taskbar button.active { color: #ffffff; background: #363840; }
     #clock, #pulseaudio, #network, #custom-sys, #disk, #bluetooth, #tray, #custom-power, #custom-launcher, #custom-notification { padding: 0 10px; }
     #custom-sys:hover, #disk:hover, #network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-notification:hover, #custom-power:hover { background: #363840; }
-    #disk.warning, #network.disconnected { color: #f0544c; }
-    #bluetooth.off, #bluetooth.disabled { color: #888888; }
+    #disk.warning, #network.disconnected, #network.linked { color: #f0544c; }
+    #bluetooth.off, #bluetooth.disabled, #network.disabled { color: #888888; }
     tooltip { background: #1d1f23; border: 1px solid #363840; }
     tooltip label { color: #dddddd; }
     #custom-power, #custom-launcher { font-size: 18px; }

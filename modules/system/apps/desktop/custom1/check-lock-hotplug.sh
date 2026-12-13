@@ -11,6 +11,10 @@ dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 # The nested outputs are WL-1 and WL-2, so the copy moves the priority there.
 sed 's/^monitor-priority=.*/monitor-priority=WL-2/' "$conf" >"$dir/gtklock.ini"
+if ! grep -q '^monitor-priority=WL-2$' "$dir/gtklock.ini"; then
+  echo "FAIL: no monitor-priority line in the gtklock config"
+  exit 1
+fi
 echo '<?xml version="1.0"?><labwc_config></labwc_config>' >"$dir/rc.xml"
 cat >"$dir/run.sh" <<RUN
 #!/bin/sh
