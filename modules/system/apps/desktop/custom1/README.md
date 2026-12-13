@@ -132,6 +132,17 @@ so all other labwc defaults stay.
   `n/a`.
 - **The bar and mako use the labCombine-xbm colors.** The icons are the
   Material Design icons of the Nerd Font.
+- **The status icons have a color, and only an alarm uses yellow or red.**
+  In the normal state only the icon has a color. The value keeps the bar
+  text color. RAM is magenta, the disk is cyan, ethernet and wifi are green,
+  Bluetooth is blue, and the volume is light magenta. Yellow means warning
+  and red means critical. Then the icon and the value take the state color.
+  RAM warns at 75 % and is critical at 90 %. The disk warns at 80 % and is
+  critical at 90 %. The `custom/sys` module has no states in waybar, so
+  `ramScript` prints JSON with `alt` and `class` for the state. A muted
+  volume, a Bluetooth that is off and a disabled network are grey. A network
+  without a link is red. Do not disturb shows a yellow bell. The power
+  button turns red on hover.
 - **custom1 owns greetd.** The `tuigreet` module import is commented out. Both
   together conflict on the greetd command.
 

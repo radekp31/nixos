@@ -12,12 +12,24 @@
   # Waybar "memory" computes used = MemTotal - MemAvailable. MemAvailable
   # subtracts about 0.4 GB of kernel reserve that nothing uses, so the number
   # reads too high. This script uses the htop formula instead.
+  # The output is JSON. The custom module has no states, so the script sets
+  # the state itself: alt picks the icon, and class gives the CSS class.
+  # The warning starts at 75 % and the critical state at 90 %.
   ramScript = pkgs.writeShellScript "waybar-ram" ''
     ${pkgs.gawk}/bin/awk '
       /^MemTotal:/ {t=$2} /^MemFree:/ {f=$2} /^Buffers:/ {b=$2}
       /^Cached:/ {c=$2} /^SReclaimable:/ {r=$2}
-      END {printf "%.2fG\n", (t-f-b-c-r)/1048576}' /proc/meminfo
+      END {
+        p = int((t-f-b-c-r) * 100 / t + 0.5)
+        s = p >= 90 ? "critical" : p >= 75 ? "warning" : "default"
+        printf "{\"text\":\"%.2fG\",\"percentage\":%d,\"alt\":\"%s\",\"class\":\"%s\"}\n", (t-f-b-c-r)/1048576, p, s, s
+      }' /proc/meminfo
   '';
+
+  # Gives a status icon a color with Pango markup. Waybar shows the markup in
+  # the format strings. A warning or critical state uses the plain icon, so
+  # the CSS color of the state applies to the icon and to the value.
+  tint = color: glyph: "<span color='${color}'>${glyph}</span>";
 
   # The status lists. A click on a waybar item runs an info script and pipes
   # the lines to listMenu. The lists are read-only. They use no daemon, so the
@@ -414,11 +426,11 @@
   iconVolHigh = builtins.fromJSON ''"\uDB81\uDD7E"'';
   iconVolMuted = builtins.fromJSON ''"\uDB81\uDF5F"'';
 
-  # The bell on waybar. It shows a crossed bell when do-not-disturb is on.
-  # waybar runs it at start and on signal 8, so it needs no poll.
+  # The bell on waybar. It shows a yellow crossed bell when do-not-disturb is
+  # on. waybar runs it at start and on signal 8, so it needs no poll.
   notifyState = pkgs.writeShellScript "notify-state" ''
     if ${pkgs.mako}/bin/makoctl mode | ${pkgs.gnugrep}/bin/grep -qx do-not-disturb; then
-      echo '${bellSlash}'
+      echo "${tint "#e5c07b" bellSlash}"
     else
       echo '${bell}'
     fi
@@ -781,7 +793,7 @@ in {
     pulseaudio = {
       format = "{icon} {volume}%";
       format-muted = iconVolMuted;
-      format-icons.default = [iconVolLow iconVolMed iconVolHigh];
+      format-icons.default = map (tint "#d499e8") [iconVolLow iconVolMed iconVolHigh];
       on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
     };
     # A click on one of the next four items opens a read-only list in fuzzel.
@@ -789,21 +801,34 @@ in {
     "custom/sys" = {
       exec = "${ramScript}";
       interval = 2;
-      format = "${iconMemory} {}";
+      return-type = "json";
+      format = "{icon} {text}";
+      # The alt value of the script picks the icon. The warning and critical
+      # states use the plain icon.
+      format-icons = {
+        default = tint "#c678dd" iconMemory;
+        warning = iconMemory;
+        critical = iconMemory;
+      };
       tooltip = false;
       on-click = "${sysInfo} | ${listMenu} 'System: '";
     };
     disk = {
       path = "/";
       interval = 30;
-      format = "${iconDisk} {percentage_used}%";
-      states.warning = 90;
+      format = "${tint "#56b6c2" iconDisk} {percentage_used}%";
+      format-warning = "${iconDisk} {percentage_used}%";
+      format-critical = "${iconDisk} {percentage_used}%";
+      states = {
+        warning = 80;
+        critical = 90;
+      };
       tooltip = false;
       on-click = "${diskInfo} | ${listMenu} 'Storage: '";
     };
     network = {
-      format-ethernet = iconEthernet;
-      format-wifi = "${iconWifi} {essid}";
+      format-ethernet = tint "#98c379" iconEthernet;
+      format-wifi = "${tint "#98c379" iconWifi} {essid}";
       format-disconnected = iconNoNetwork;
       format-linked = iconNoNetwork;
       format-disabled = iconNoNetwork;
@@ -811,10 +836,10 @@ in {
       on-click = "${netInfo} | ${listMenu} 'Network: '";
     };
     bluetooth = {
-      format-on = iconBtOn;
+      format-on = tint "#3f8ee8" iconBtOn;
       format-off = iconBtOff;
       format-disabled = iconBtOff;
-      format-connected = iconBtConnected;
+      format-connected = tint "#3f8ee8" iconBtConnected;
       tooltip = false;
       on-click = "${netInfo} | ${listMenu} 'Network: '";
     };
@@ -832,8 +857,13 @@ in {
     #taskbar button.active { color: #ffffff; background: #363840; }
     #clock, #pulseaudio, #network, #custom-sys, #disk, #bluetooth, #tray, #custom-power, #custom-launcher, #custom-notification { padding: 0 10px; }
     #custom-sys:hover, #disk:hover, #network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-notification:hover, #custom-power:hover { background: #363840; }
-    #disk.warning, #network.disconnected, #network.linked { color: #f0544c; }
-    #bluetooth.off, #bluetooth.disabled, #network.disabled { color: #888888; }
+    #custom-power:hover { color: #f0544c; }
+    /* Only an alarm uses yellow or red. A warning or critical module takes the
+       color for the icon and the value. In the normal state only the icon has
+       a color (Pango markup in waybar.json). */
+    #custom-sys.warning, #disk.warning { color: #e5c07b; }
+    #custom-sys.critical, #disk.critical, #network.disconnected, #network.linked { color: #f0544c; }
+    #bluetooth.off, #bluetooth.disabled, #network.disabled, #pulseaudio.muted { color: #888888; }
     tooltip { background: #1d1f23; border: 1px solid #363840; }
     tooltip label { color: #dddddd; }
     #custom-power, #custom-launcher { font-size: 18px; }
