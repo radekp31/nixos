@@ -66,6 +66,12 @@
       description = "True when this host runs in WSL. Derived from the nixos-wsl module.";
     };
 
+    privatePackages = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Install packages whose source CI cannot get (requireFile). The daily CI build sets false.";
+    };
+
     theme.catppuccin = lib.mkOption {
       # 'latte', 'frappe' and 'mocha' do not work in foot.
       type = lib.types.enum ["latte" "frappe" "macchiato" "mocha"];

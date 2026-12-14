@@ -86,8 +86,10 @@ jobs:
           echo "Building hosts: $hosts"
           for host in $hosts; do
             echo "::group::Build $host"
-            nix build ".#nixosConfigurations.${host}.config.system.build.toplevel" \
-              --no-link --print-build-logs --fallback
+            # requireFile sources (for example junoctl) are not on the runner,
+            # so build every host with my.privatePackages = false.
+            nix build --impure --no-link --print-build-logs --fallback --expr \
+              "((builtins.getFlake \"git+file://$PWD\").nixosConfigurations.${host}.extendModules { modules = [ { my.privatePackages = false; } ]; }).config.system.build.toplevel"
             echo "::endgroup::"
           done
 

@@ -2,6 +2,7 @@
   pkgs,
   lib,
   inputs,
+  osConfig,
   ...
 }: let
   azcli = inputs.nixpkgs_azcli_pin.legacyPackages.${pkgs.stdenv.hostPlatform.system};
@@ -62,106 +63,107 @@ in {
     helper_binaries_dir = ["${pkgs.gvproxy}/bin", "${pkgs.netavark}/bin", "${pkgs.aardvark-dns}/bin", "${pkgs.passt}/bin", "${pkgs.podman}/libexec/podman"]
   '';
 
-  home.packages = with pkgs; [
-    nixos-icons
-    alejandra
-    wl-clipboard
-    shellcheck
+  home.packages = with pkgs;
+    [
+      nixos-icons
+      alejandra
+      wl-clipboard
+      shellcheck
 
-    #Python
-    uv # package manager
-    (python313.withPackages (ps:
-      with ps; [
-        openpyxl
-        collections-extended
-        pandas
-        numpy
-        pip
-        autopep8
-        hy
-        requests
-        pyyaml
-        pydantic
-        sysctl
-        thefuzz
-        websocket-client
-        pyperclip
-        openssh
-        rapidfuzz
-        beautifulsoup4
-        lxml
-        pdfminer-six
-        pdfplumber
-        jsonschema
+      #Python
+      uv # package manager
+      (python313.withPackages (ps:
+        with ps; [
+          openpyxl
+          collections-extended
+          pandas
+          numpy
+          pip
+          autopep8
+          hy
+          requests
+          pyyaml
+          pydantic
+          sysctl
+          thefuzz
+          websocket-client
+          pyperclip
+          openssh
+          rapidfuzz
+          beautifulsoup4
+          lxml
+          pdfminer-six
+          pdfplumber
+          jsonschema
 
-        python-tss-sdk
-      ]))
+          python-tss-sdk
+        ]))
 
-    microsoft-edge
-    chromium
+      microsoft-edge
+      chromium
 
-    gh
+      gh
 
-    bruno
-    cheat
-    nvd
-    nvdtools
-    netcat
-    ripgrep-all
-    fd
-    inetutils
+      bruno
+      cheat
+      nvd
+      nvdtools
+      netcat
+      ripgrep-all
+      fd
+      inetutils
 
-    sops
-    age
-    inxi
+      sops
+      age
+      inxi
 
-    #tmux
+      #tmux
 
-    # Claude tools
-    bubblewrap
-    socat
-    claude-code
-    libseccomp
-    cmake
-    openspec
-    nodejs-slim_latest
+      # Claude tools
+      bubblewrap
+      socat
+      claude-code
+      libseccomp
+      cmake
+      openspec
+      nodejs-slim_latest
 
-    # Juno tools
-    terminator
-    junoctl
+      # Juno tools
+      terminator
 
-    # azure-cli comes from the pinned nixpkgs input nixpkgs_azcli_pin.
-    azcli.azure-cli
-    azcli.azure-cli-extensions.ad
-    azcli.azure-cli-extensions.fzf
-    azcli.azure-cli-extensions.ssh
-    azcli.azure-cli-extensions.nsp
-    azcli.azure-cli-extensions.kusto
-    azcli.azure-cli-extensions.zones
-    azcli.azure-cli-extensions.quota
-    azcli.azure-cli-extensions.portal
+      # azure-cli comes from the pinned nixpkgs input nixpkgs_azcli_pin.
+      azcli.azure-cli
+      azcli.azure-cli-extensions.ad
+      azcli.azure-cli-extensions.fzf
+      azcli.azure-cli-extensions.ssh
+      azcli.azure-cli-extensions.nsp
+      azcli.azure-cli-extensions.kusto
+      azcli.azure-cli-extensions.zones
+      azcli.azure-cli-extensions.quota
+      azcli.azure-cli-extensions.portal
 
-    kubectl
-    awscli2
-    google-cloud-sdk
-    terraformer
-    aztfexport
-    dig
+      kubectl
+      awscli2
+      google-cloud-sdk
+      terraformer
+      aztfexport
+      dig
 
-    openshift
-    terraform
-    ansible
-    powershell
+      openshift
+      terraform
+      ansible
+      powershell
 
-    firefox
-    litemdview # lite text preview - for .md
+      firefox
+      litemdview # lite text preview - for .md
 
-    gvisor
+      gvisor
 
-    vault
+      vault
 
-    zstd
-  ];
+      zstd
+    ]
+    ++ lib.optional osConfig.my.privatePackages junoctl;
 
   programs.zsh.envExtra = ''
     export PATH="$HOME/.local/bin:$PATH"
