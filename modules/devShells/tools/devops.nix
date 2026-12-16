@@ -26,7 +26,6 @@
     fd
     bat
     tree
-    microfetch
     xsel
     docker_29
     inetutils

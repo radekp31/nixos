@@ -77,14 +77,6 @@
             fi
 
             if [[ $- == *i* ]]; then
-              if grep -qi microsoft /proc/version &> /dev/null; then
-                # Keep the System, Shell and Storage lines. Remove colors, logo and icons.
-                # Color the labels light blue (ANSI 94).
-                microfetch | LC_ALL=C sed -n -E 's/\x1b\[[0-9;]*m//g; s/\xee\x98\xa1 //; s/^.*  (System|Shell|Storage \(\/\))(.*)/\x1b[94m\1\x1b[0m\2/p'
-              fi
-            fi
-
-            if [[ $- == *i* ]]; then
               __last_rebuild=$(stat -c %Y /nix/var/nix/profiles/system 2>/dev/null || echo 0)
               __days_stale=$(( ($(date +%s) - __last_rebuild) / 86400 ))
               if (( __days_stale >= 14 )); then

@@ -112,10 +112,10 @@ in {
       ripgrep-all
       fd
       inetutils
+      jq
 
       sops
       age
-      inxi
 
       #tmux
 
