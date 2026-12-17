@@ -13,7 +13,8 @@
     ../../modules/system/apps/nix-ld-wsl
     # claude-code comes from nixpkgs_unstable, not from the release input.
     ../../modules/system/apps/claude-code
-    ../../modules/system/hardware/gpu/nvidia-wsl/default.nix
+    ../../modules/system/hardware/gpu/nvidia-wsl
+    ../../modules/system/apps/llama-cpp
   ];
 
   nixpkgs.config.allowUnfree = true;
