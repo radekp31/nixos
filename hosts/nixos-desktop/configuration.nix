@@ -192,7 +192,12 @@
     "it87"
   ];
 
-  boot.extraModulePackages = [config.boot.kernelPackages.it87];
+  # workaround: https://github.com/NixOS/nixpkgs/pull/576605 (remove after backport to 26.11)
+  boot.extraModulePackages = [
+    (config.boot.kernelPackages.it87.overrideAttrs (o: {
+      makeFlags = o.makeFlags ++ ["INSTALL_MOD_DIR=updates"];
+    }))
+  ];
   # ACPI claims port 0x290, so it87 refuses to bind without this flag. The
   # flag is risky: BIOS ACPI code and it87 can access the chip at the same
   # time. The it87 README warns of races and unexpected reboots.

@@ -199,9 +199,18 @@ in {
     htop
     tree
     tmux
+    jq
 
     #nix tools
     nix-output-monitor #helper for rebuild debugging
+    nix-diff # compare two derivations
+    nvd # diff package versions between generations
+    nix-tree # browse closure dependencies
+    nix-du # show which gc roots use store space
+    nix-index # nix-locate: find the package for a file
+    comma # run a program without installing it
+    statix # lint Nix code
+    nix-search-cli # search search.nixos.org
     nix-prefetch
     nix-prefetch-scripts
     nix-prefetch-docker
