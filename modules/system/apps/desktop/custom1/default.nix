@@ -152,6 +152,16 @@
     };
   };
 
+  # The waybar layout item and the Win+Space keybind use this script.
+  kblayoutMenu = pkgs.replaceVarsWith {
+    src = ./waybar/keyboard-layout.sh;
+    isExecutable = true;
+    replacements = {
+      shell = pkgs.runtimeShell;
+      inherit (pkgs) coreutils gnugrep fuzzel labwc procps;
+    };
+  };
+
   # The desktop and the lock screen use the same image. It is the 1920x1080
   # original, upscaled to 2560x1440 for the LG DP-2.
   wallpaper = ../../../../../extra/wallpapers/23970563-nixos-wallpapers-2560x1440.png;
@@ -224,6 +234,12 @@ in {
     "context.properties"."module.x11.bell" = false;
   };
 
+  services.xserver.xkb = {
+     # 1st: US QWERTY | 2nd: US Colemak-DHm | 3rd: Czech (QWERTZ)
+    layout = "us,us,cz"; # or "us,de", etc.
+    variant = ",colemak_dh_ortho,";
+  };
+
   # Only the programs that you call by name in a terminal. The session
   # programs use store paths.
   environment.systemPackages = with pkgs; [
@@ -268,7 +284,7 @@ in {
   environment.etc."xdg/labwc/environment".source = ./labwc/environment;
 
   environment.etc."xdg/labwc/rc.xml".source = pkgs.replaceVars ./labwc/rc.xml {
-    inherit launcherCmd lockCmd screenshot wpctl;
+    inherit launcherCmd lockCmd screenshot wpctl kblayoutMenu;
     inherit (pkgs) procps;
     DEFAULT_AUDIO_SINK = null;
   };
@@ -304,7 +320,7 @@ in {
   # opens a read-only list in fuzzel. The bluetooth item opens the network
   # list, which ends with Bluetooth.
   environment.etc."xdg/custom1/waybar.json".source = pkgs.replaceVars ./waybar/waybar.json {
-    inherit launcherCmd powerMenu notifyState notifyMenu ramScript sysInfo diskInfo netInfo listMenu;
+    inherit launcherCmd powerMenu notifyState notifyMenu ramScript sysInfo diskInfo netInfo listMenu kblayoutMenu;
     inherit (pkgs) mako gsimplecal pavucontrol;
   };
 

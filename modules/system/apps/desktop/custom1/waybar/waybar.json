@@ -13,6 +13,7 @@
     "bluetooth",
     "pulseaudio",
     "custom/notification",
+    "custom/kblayout",
     "custom/power"
   ],
   "wlr/taskbar": {
@@ -82,5 +83,13 @@
     "format-connected": "󰂱",
     "tooltip": false,
     "on-click": "@netInfo@ | @listMenu@ 'Network: '"
+  },
+  "custom/kblayout": {
+    "exec": "@kblayoutMenu@ status",
+    "signal": 9,
+    "return-type": "json",
+    "format": "󰌌 {text}",
+    "tooltip": false,
+    "on-click": "@kblayoutMenu@ menu"
   }
 }

@@ -38,6 +38,16 @@
     <keybind key="W-S-Down">
       <action name="MoveToOutput" direction="down" wrap="no" />
     </keybind>
+    <!-- The layout script owns the layout, so the waybar item stays
+         correct. See waybar/keyboard-layout.sh. -->
+    <keybind key="W-space">
+      <action name="Execute" command="@kblayoutMenu@ next" />
+    </keybind>
+    <!-- SIGUSR2 makes waybar read its config and style again. The Nix
+         wrapper names the process .waybar-wrapped. -->
+    <keybind key="W-S-r">
+      <action name="Execute" command="@procps@/bin/pkill -USR2 -x .waybar-wrapped" />
+    </keybind>
     <keybind key="Print">
       <action name="Execute" command="@screenshot@" />
     </keybind>

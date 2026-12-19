@@ -1,3 +1,6 @@
 WLR_NO_HARDWARE_CURSORS=1
 XCURSOR_THEME=Adwaita
 XCURSOR_SIZE=24
+# The default layout. waybar/keyboard-layout.sh switches it through a copy
+# of this file in ~/.config/labwc/environment.
+XKB_DEFAULT_LAYOUT=us
