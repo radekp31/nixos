@@ -235,7 +235,7 @@ in {
   };
 
   services.xserver.xkb = {
-     # 1st: US QWERTY | 2nd: US Colemak-DHm | 3rd: Czech (QWERTZ)
+    # 1st: US QWERTY | 2nd: US Colemak-DHm | 3rd: Czech (QWERTZ)
     layout = "us,us,cz"; # or "us,de", etc.
     variant = ",colemak_dh_ortho,";
   };
