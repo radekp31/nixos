@@ -303,8 +303,9 @@ in {
     source = ./labwc/shutdown;
   };
 
-  # Waybar: one bar on the main monitor. It lists the windows, shows the clock
-  # in the center, and shows the tray and the status on the right.
+  # Waybar: one bar on each monitor, because waybar.json has no "output" key.
+  # It lists the windows, shows the clock in the center, and shows the tray
+  # and the status on the right.
   # waybar.json has no comments, because jq must read it. The notes are here.
   # The bar height is 48 px, the height of the Windows 11 taskbar at 100% scale.
   # custom/launcher: the NixOS logo from the Nerd Fonts (U+F313). It opens fuzzel.

@@ -1,8 +1,8 @@
 # WORKAROUND: The monitor positions follow the physical order. The Samsung
 # HDMI-A-1 is on the left at 0,0. The LG DP-2 is on the right at 1920,0.
 # X11 rejects negative positions. With HDMI-A-1 at x=-1920, xrandr --primary
-# failed with BadValue, and the X screen did not cover HDMI-A-1. Waybar is
-# pinned to DP-2 (see waybar.json), so it does not need position 0,0. The
+# failed with BadValue, and the X screen did not cover HDMI-A-1. Waybar puts
+# one bar on each monitor, so the positions do not affect it. The
 # connector names and the positions are specific to this desktop.
 #
 # WORKAROUND: Xwayland has no primary monitor. A game, for example a Proton

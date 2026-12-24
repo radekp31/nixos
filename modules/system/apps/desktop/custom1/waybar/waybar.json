@@ -1,7 +1,6 @@
 {
   "layer": "top",
   "position": "bottom",
-  "output": "DP-2",
   "height": 48,
   "modules-left": ["custom/launcher", "wlr/taskbar"],
   "modules-center": ["clock"],
