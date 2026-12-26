@@ -25,6 +25,9 @@
     # claude-code comes from nixpkgs_unstable, not from the release input.
     ../../modules/system/apps/claude-code
     ../../modules/system/hardware/gpu/nvidia
+    ../../modules/system/hardware/gpu/intel
+    # strata-cuda (RTX 2070) and strata-sycl (Arc Pro B70).
+    ../../modules/system/apps/strata
     ../../modules/system/apps/nixvim
     #../../modules/system/apps/qmk
     ../../modules/system/apps/qemu

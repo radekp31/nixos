@@ -153,7 +153,8 @@ in {
   #Packages related to NVIDIA
   environment.systemPackages = with pkgs; [
     clinfo
-    nvtopPackages.nvidia
+    # The full variant also shows the Intel card (xe driver).
+    nvtopPackages.full
     virtualglLib
     vulkan-tools
     vulkan-loader
