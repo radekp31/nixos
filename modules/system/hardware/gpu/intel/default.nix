@@ -1,4 +1,9 @@
-{pkgs, config, lib, ...}: {
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}: {
   # The Intel Arc Pro B70 is for AI inference only. The monitors connect to
   # the NVIDIA card, so this module sets no video, display or media driver.
   # Kernel 7.3 binds the xe driver to the B70. No kernel parameter is needed.
@@ -7,29 +12,30 @@
     # The Level Zero and OpenCL drivers. SYCL (Strata) needs them.
     intel-compute-runtime
     # The Level Zero loader (libze_loader).
-    level-zero  # oneAPI level-zero loader
+    level-zero # oneAPI level-zero loader
     intel-llvm
     intel-media-driver
-    vpl-gpu-rt             # oneVPL (QSV) runtime
-
+    vpl-gpu-rt # oneVPL (QSV) runtime
   ];
   #environment.sessionVariables = {
   #  LIBVA_DRIVER_NAME = "iHD";     # Prefer the modern iHD backend
   #  # VDPAU_DRIVER = "va_gl";      # Only if using libvdpau-va-gl
   #};
 
-  boot.initrd.kernelModules = [ "xe" ];
+  boot.initrd.kernelModules = ["xe"];
   hardware.enableRedistributableFirmware = true;
-  boot.kernelParams = [ "i915.enable_guc=3" ];
+  boot.kernelParams = ["i915.enable_guc=3"];
 
   environment.systemPackages = with pkgs; [
     clinfo
     pciutils
   ];
 
-  users.users = lib.mapAttrs (name: _: {
-    extraGroups = [ "video" "render" ];
-  }) config.home-manager.users;
+  users.users =
+    lib.mapAttrs (_name: _: {
+      extraGroups = ["video" "render"];
+    })
+    config.home-manager.users;
 
   # At the default limits (2800 MHz, 275 W) the B70 has loud coil whine.
   # The service sets the maximum GPU clock to 2550 MHz (set 2026-12-25).
